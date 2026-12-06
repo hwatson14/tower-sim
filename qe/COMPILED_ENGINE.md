@@ -146,10 +146,10 @@ python -m pytest -q tests/qe/test_compiled_engine.py tests/qe/test_compiled_cata
 python -m app.tools.benchmark_compiled_modules
 ```
 
-Added branch-only GitHub Actions smoke workflow `.github/workflows/compiled-engine-rebuild-smoke.yml`, read-only contents permission, no deployment: assert full index/data coverage, construct graph, run focused tests and benchmark. No run was visible at initial check. Full-checkout and legacy-suite execution remain unverified.
+Added branch-only GitHub Actions smoke workflow `.github/workflows/compiled-engine-rebuild-smoke.yml`, read-only contents permission, no deployment: assert full index/data coverage, construct graph, run focused tests and benchmark. Full-checkout smoke [run 47716146349](https://github.com/hwatson14/tower-sim/actions/runs/47716146349) succeeded on commit b64013936b8f8ab1620fd504a9decc02d82700dd: all 639 tracks and 27,649 rows loaded, 1,781 registered rules, all 35 focused tests passed (0.74 s). Full-catalog benchmark (125-rule closure / 16 outputs / 100,000 distinct states): 16.776 ms batch median, 75.072 us incremental, 129.461 us full requested scalar, 22.275 ms model/session setup excluding JSON load and module curve creation; Python 3.13.18, NumPy 2.3.5. The full legacy suite, independent game correctness and complete-run throughput are still unverified.
 
 ### Next gates
 
-1. Verify full data load/tests on an actual checkout; resolve 75 sparse ranges from complete current sources and verify per-effect semantics. Do not confuse the full Rend track index with a complete inventory of gameplay behavior.
+1. Full data load/focused tests passed on GitHub. Resolve 75 sparse ranges from complete current sources and verify per-effect semantics; run legacy suite before cutover. Do not confuse the full Rend track index with a complete inventory of gameplay behavior.
 2. Complete full-build account ingestion, remaining stat composition, perks, card/mastery rules, module unique effects, primary bonus and count rounding.
 3. Implement exact event/time-based mechanics (actual package jumps, synchronized/unsynchronized clocks, wave skipping, enemy state and battle conditions), then independently validate and benchmark full-game calculations. No optimiser, UI or production cutover yet.
