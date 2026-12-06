@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–2
+# Compiled mechanics engine: isolated rebuild, tranches 1–3
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -79,3 +79,45 @@ python -m app.tools.benchmark_compiled_catalog
 ### Next gate
 
 Import the remaining 589 catalog ladders in bounded verified batches. Prioritise workshop, enhancements and remaining labs; implement explicit modifier/activation composition as executable rule dependencies rather than leaving composed stats as manual inputs. Cover enemy/wave/geometry, battle conditions and other non-catalog mechanics. Verify the complete catalog and account loader on a normal checkout, then add stateful temporal/stochastic mechanics. The branch remains draft, not production cutover.
+
+## Tranche 3: core composition and catalog expansion (2026-12-07)
+
+### Data
+
+Rend catalog 1.8.4 / game 2026111400: 357 of 639 indexed tracks now have imported rows, totaling 16,328 rows. The 10 ladder shards were read back with unique track/level and range checks. 314 tracks contain every positive level through the reported maximum; 43 are sparse. Row completeness is not numeric effect completeness or cost certification. Rend returns at most 200 rows in full detail per track and selected windows in summary; the larger Workshop, enhancement and module slot ladders remain sparse. No interpolation or invented costs were used. The branch stores game catalog rows, not account exports; windows may reflect where the source had available rows. Costs can include sampled/inferred evidence; list prices are not discounted or purchase eligibility.
+
+| Domain | Captured tracks | Index tracks |
+|---|---:|---:|
+| Ultimate weapons | 38 | 38 |
+| Labs | 57 | 230 |
+| Workshop | 48 | 48 |
+| Workshop+ | 18 | 18 |
+| Cards incl. mastery unlocks | 64 | 64 |
+| Vault | 116 | 116 |
+| Module slots | 16 | 16 |
+| Bots / guardians / perks / modules | 0 | 125 |
+
+`Catalog.load_many` loads explicit version-matched shards, rejecting duplicate tracks. `Track.secondary_list_cost` and its graph node retain the second currency independently of primary list cost; exact integer subtraction precedes float conversion.
+
+### Executable mechanics
+
+`qe.compiled_composition.build_composed_model(catalog)` extends the level model on the same indexed graph. Tower damage, HP, regen, attack speed, critical factor, raw critical chance, raw/capped defense, thorns, wall health ratio, base Coins/Kill and all three free-upgrade rates now depend directly on their relevant catalog levels and explicit modifiers. Wall and CL downstream rules consume the composed tower state. Reviewed card and Vault display-only rows have explicit typed interpretations. Card ownership, equip, mastery unlock and mastery research remain separate. Missing active mastery-at-level-zero values are rejected; no universal unlock effect is invented. Module main and substat efficiencies sum the stored stone percentage and research contribution; assist main bonus above identity scales by main efficiency, and assist roll values scale separately. Raw active substat aggregates, raw rarity/slot main multipliers, aggregate relic bonuses, runtime/perk factors and dissonance factors still require caller-supplied values. Slot-level substat unlocking, exact rarity multiplier curves and full account/build adapters are not yet executable end-to-end.
+
+Free-upgrade rates remain uncapped where the Rend term composition permits >100%; BHD expected trigger and realized-count models are separate. This is not a wave-skip or actual CPH forecast. The 98% effective defense cap is inherited legacy KB evidence and not re-verified in the current game. Some composition terms are conditional models rather than independently game-verified formulas.
+
+### Evidence
+
+29 focused tests passed in 0.39 s on a locally reconstructed 102-track / 379-row source projection, including 1,000 additional mixed states checked against full calculation and vectorised parity, separate mastery/activation gating, composition anchors, missing input/row refusal and separate dual-currency pricing. All four changed source/test/benchmark files were matched to their Git blob hashes. Full checkout execution is unavailable due to outbound DNS/Git access; the full 357-track dataset passed connector-side structural checks only.
+
+Separate local replay of 13 Rend Actual Values term breakdowns: maximum relative error 0.00515%; 11 matched to arithmetic tolerance; two large stats used rounded already-combined module terms and displayed dissonance factors as factor-equivalent inputs. This is a conditional term replay, not independent in-game validation or a complete live-account calculation. Private account inputs remain outside Git.
+
+Reproducible synthetic benchmark (Python 3.13.5, NumPy 2.3.5, projected catalog, 250 registered rules, 104 compiled rules in the requested closure, 15 outputs, six changing inputs): 100,000 distinct candidates median 9.684 ms; mixed scalar incremental 24.031 microseconds, uncached full 100.929 microseconds; cold setup excluding JSON load 8.886 ms. Scalar lookup fast-path was also checked against a local term replay: full 356.55 to 104.11 microseconds, incremental 35.12 to 23.79 microseconds, batch 9.56 to 8.68 ms. These are narrow numerical workloads, not complete game simulations. The full legacy suite and full-account benchmarks remain open.
+
+```sh
+python -m pytest tests/qe/test_compiled_engine.py tests/qe/test_compiled_catalog.py tests/qe/test_compiled_composition.py -q
+python -m app.tools.benchmark_compiled_composition
+```
+
+### Next
+
+Complete the remaining 282 indexed tracks and 43 sparse ranges. Prioritize capturing version-matched full data exports or validating legacy tables against current source anchors rather than inventing gaps. Add raw account/build adapter for all required levels, slot activation/substat unlocks, unique effects and rarity curves; complete per-stat modifier semantics and integrate timing/event mechanics. Verify on an actual repository checkout, independent game readings and realistic full-graph workloads before retiring legacy QE. No UI/optimiser scope or production cutover yet.
