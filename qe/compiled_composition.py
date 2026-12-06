@@ -3,6 +3,7 @@
 Catalog lookups, owned levels, equipped flags and runtime modifiers are separate.
 Rend panel formulas are conditional reference models, not live game certification.
 """
+import math
 import re
 import numpy as np
 from .compiled_engine import Engine, Input, Rule
@@ -35,6 +36,13 @@ def slot(name, track):
 
 
 def _lookup(table, n, *, active=True):
+    if not isinstance(n, np.ndarray) and not isinstance(active, np.ndarray):
+        if not active:
+            return 0.
+        result = float(table[int(n)])
+        if not math.isfinite(result):
+            raise ValueError('required catalog value missing')
+        return result
     idx = np.asarray(n, dtype=np.intp) if isinstance(n, np.ndarray) else int(n)
     result = table[idx]
     if np.any(np.asarray(active, dtype=bool) & ~np.isfinite(result)):
@@ -132,7 +140,8 @@ def build_composed_model(catalog):
                     catalog.tracks[k].source+'; gated by separate unlock and equip')
             deps += [m, unlock]
         def compose(b,n,a,m=0.,u=0.):
-            if np.any((np.asarray(a)>0)&(np.asarray(n)==0)):
+            invalid = (a>0)&(n==0)
+            if np.any(invalid) if isinstance(invalid, np.ndarray) else invalid:
                 raise ValueError('cannot equip a level-zero card')
             value = b*where(u>0,m,1.) if unit=='x' else b+where(u>0,m,0.)
             return where(a>0,value,neutral)
