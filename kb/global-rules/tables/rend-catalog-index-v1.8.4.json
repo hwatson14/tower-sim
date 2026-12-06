@@ -1,0 +1,3353 @@
+{
+  "schema_version": 1,
+  "catalog": "rend",
+  "catalog_version": "1.8.4",
+  "game_version": 2026111400,
+  "domains": {
+    "lab": [
+      {
+        "key": "Game Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Starting Cash",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Workshop Attack Discount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Workshop Defense Discount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Workshop Utility Discount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Labs Coin Discount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Lab Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Buy Multiplier",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "More Round Stats",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Target Priority",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Presets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Global Presets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Workshop Respec",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Damage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Attack Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Critical Factor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Range",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Damage / Meter",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Super Crit Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Super Crit Mult",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Max Rend Armor Multiplier",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Health Regen",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Defense Absolute",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Defense %",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Orbs Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Land Mine Damage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Land Mine Decay",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Shockwave Size",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Orb Boss Hit",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Rebuild",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Regen",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Thorns",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Invincibility",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Fortification",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Garlic Thorns",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cash Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cash / Wave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Coins / Kill Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Coins / Wave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Interest",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Max Interest",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Package After Boss",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recovery Package Amount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recovery Package Max",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recovery Package Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Attack Level Skip",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Health Level Skip",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Missile Despawn Time",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Missiles Explosion",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Missile Radius",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Chrono Field Duration",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Chrono Field Damage Reduction",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Chrono Field Reduction %",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Swamp Radius",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Swamp Stun",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Swamp Stun Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Swamp Stun Time",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Swamp Rend - Basic Enemies",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Swamp Rend - Additional Enemies",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Golden Tower Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Golden Tower Duration",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Chain Lightning Shock",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Shock Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Shock Multiplier",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Wave Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Wave Coin Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Wave Damage Amplifier",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Wave Armor Stripping",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Wave Cells Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Inner Mine Blast Radius",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Inner Mine Rotation Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Inner Land Mine Chrono Jump",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Chrono Field Range",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Missile Amplifier",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Missile Barrage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Missile Barrage Quantity",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recharge Missile Barrage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Inner Mine Stun",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Black Hole Damage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Extra Black Hole",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Blackhole Coin Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Spotlight Coin Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Spotlight Missiles",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Second Wind Blast",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Double Death Ray",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Extra Orb Adjuster",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Extra Extra Orbs",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Energy Shield Extra Hit",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Super Tower Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recharge Second Wind",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recharge Demon Mode",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recharge Nuke",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Unlock Perks",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Waves Required",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Auto Pick Perks",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Standard Perks Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Perk Option Quantity",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "First Perk Choice",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ban Perks",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Improve Trade-off Perks",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Auto Pick Ranking",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Flame Bot Cooldown",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Flame Bot Burn Stack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Thunder Bot Cooldown",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Thunder Bot Linger Time",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Golden Bot - Cooldown",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Golden Bot - Duration",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Amplify Bot Cooldown",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Amplify Bot Duration",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Bot Bot - Cooldown",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Bot Bot - Duration",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Common Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Common Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fast Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fast Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fast Enemy Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Tank Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Tank Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ranged Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ranged Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ranged Enemy Range",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Boss Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Boss Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Protector Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Protector Radius",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Protector Damage Reduction",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Light Speed Shots",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Black Hole Disable Ranged Enemies",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Workshop Enhancements",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Battle Condition Reduction",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Damage Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Attack Speed Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Health Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Health Regen Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Range Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cash Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Coins Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Slow Aura Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Critical Chance Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Balance Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Extra Defense Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fortress Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Free Upgrades Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Extra Orb Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Plasma Cannon Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Critical Coin Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wave Skip Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Intro Sprint Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Land Mine Stun Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recovery Package Chance Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Ray Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Energy Net Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Super Tower Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Second Wind Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Demon Mode Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Energy Shield Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wave Accelerator Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Berserker Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ultimate Crit Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Nuke Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Area of Effect Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cells Mastery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Chain Thunder",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Lightning Amplifier - Scatter",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Common Drop Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Reroll Shards",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Reroll Daily Mission",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Daily Mission Shards",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Module Shard Cost",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Module Coin Cost",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Rare Drop Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Unmerge Module",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cannon Effect Bans",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Shatter Shards",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Armor Effect Bans",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Generator Effect Bans",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Core Effect Bans",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enhancement Attack - Coin Discount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enhancement Defense - Coin Discount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enhancement Utility - Coin Discount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Vampire Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Vampire Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ray Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ray Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Scatter Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Scatter Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Bonus - Cannon",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Substats - Cannon",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Bonus - Armor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Substats - Armor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Bonus - Generator",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Substats - Generator",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Bonus - Core",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Assist Module Substats - Core",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Knockback Resistance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Thorns Resistance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Orb Resistance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Plasma Cannon Resistance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Ray Resistance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Armored Enemies",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "More Enemies",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Attack Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fast Ultimate",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ranged Ultimate",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Boss Ultimate",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Basic Ultimate",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Tank Ultimate",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Protector Ultimate",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ultimate Weapon Durations",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Defy Down",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Energy Shields Down",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Level Skip Reduction",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Dissonant Echo - Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Dissonant Echo - Defense",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Dissonant Echo - Utility",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Dissonant Echo - Ultimate Weapons",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Overcharge Enemy Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Overcharge Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Commander Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Saboteur Enemy Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Overcharge Exponent Reducer",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Commander Radius",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Saboteur Attack Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Primary Module Bonus - Cannon",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Primary Module Bonus - Armor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Primary Module Bonus - Generator",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Primary Module Bonus - Core",
+        "tracks": [
+          "default"
+        ]
+      }
+    ],
+    "workshopAttack": [
+      {
+        "key": "Damage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Attack Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Critical Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Critical Factor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Range",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Damage / Meter",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Multishot Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Multishot Targets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Rapid Fire Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Rapid Fire Duration",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Bounce Shot Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Bounce Shot Targets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Bounce Shot Range",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Super Crit Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Super Crit Mult",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Rend Armor Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Rend Armor Mult",
+        "tracks": [
+          "default"
+        ]
+      }
+    ],
+    "workshopDefense": [
+      {
+        "key": "Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Health Regen",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Defense Percent",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Defense Absolute",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Thorns",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Lifesteal",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Knockback Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Knockback Force",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Orb Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Orbs",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Shockwave Size",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Shockwave Frequency",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Land Mine Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Land Mine Damage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Land Mine Radius",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Defy",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Rebuild",
+        "tracks": [
+          "default"
+        ]
+      }
+    ],
+    "workshopUtility": [
+      {
+        "key": "Cash Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cash / Wave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Coins / Kill Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Coins / Wave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Free Attack Upgrade",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Free Defense Upgrade",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Free Utility Upgrade",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Interest / Wave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recovery Amount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Max Recovery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recovery Package Chance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Attack Level Skip",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Health Level Skip",
+        "tracks": [
+          "default"
+        ]
+      }
+    ],
+    "workshopPlus": [
+      {
+        "key": "Damage +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Rend Armor Mult +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Critical Factor +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Damage / Meter +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Super Crit Multi +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Health +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Health Regen +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Defense Absolute +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Land Mine Damage +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wall Health +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cash Bonus +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Attack Speed +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Orb Size +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Coin Bonus +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Cells / Kill Bonus +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Free Upgrades +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Recovery Package +",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Enemy Level Skips +",
+        "tracks": [
+          "default"
+        ]
+      }
+    ],
+    "ultimateWeapon": [
+      {
+        "key": "Ultimate Weapon Unlock",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Ultimate Weapon Plus Unlock",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Wave",
+        "tracks": [
+          "Damage",
+          "Quantity",
+          "Cooldown",
+          "Kill Wall"
+        ]
+      },
+      {
+        "key": "Black Hole",
+        "tracks": [
+          "Size",
+          "Duration",
+          "Cooldown",
+          "Consume"
+        ]
+      },
+      {
+        "key": "Golden Tower",
+        "tracks": [
+          "Bonus",
+          "Duration",
+          "Cooldown",
+          "Golden Combo"
+        ]
+      },
+      {
+        "key": "Smart Missiles",
+        "tracks": [
+          "Damage",
+          "Quantity",
+          "Cooldown",
+          "Cover Fire"
+        ]
+      },
+      {
+        "key": "Chrono Field",
+        "tracks": [
+          "Duration",
+          "Slow %",
+          "Cooldown",
+          "Chrono Loop"
+        ]
+      },
+      {
+        "key": "Poison Swamp",
+        "tracks": [
+          "Damage",
+          "Duration",
+          "Cooldown",
+          "Death Creep"
+        ]
+      },
+      {
+        "key": "Inner Land Mines",
+        "tracks": [
+          "Damage",
+          "Quantity",
+          "Cooldown",
+          "Charge Mines"
+        ]
+      },
+      {
+        "key": "Chain Lightning",
+        "tracks": [
+          "Damage",
+          "Quantity",
+          "Chance %",
+          "Smite"
+        ]
+      },
+      {
+        "key": "Spotlight",
+        "tracks": [
+          "Bonus",
+          "Angle",
+          "Quantity",
+          "Light Range"
+        ]
+      }
+    ],
+    "bot": [
+      {
+        "key": "Flame Bot",
+        "tracks": [
+          "Damage Reduction",
+          "Cooldown",
+          "Damage",
+          "Range",
+          "Wildfire"
+        ]
+      },
+      {
+        "key": "Thunder Bot",
+        "tracks": [
+          "Duration",
+          "Cooldown",
+          "Linger",
+          "Range",
+          "Titan Shock"
+        ]
+      },
+      {
+        "key": "Golden Bot",
+        "tracks": [
+          "Duration",
+          "Cooldown",
+          "Bonus",
+          "Range",
+          "Bonus Cell"
+        ]
+      },
+      {
+        "key": "Amplify Bot",
+        "tracks": [
+          "Duration",
+          "Cooldown",
+          "Bonus",
+          "Range",
+          "Echoing Shot"
+        ]
+      },
+      {
+        "key": "Bot Bot",
+        "tracks": [
+          "Duration",
+          "Cooldown",
+          "Bonus",
+          "Range",
+          "Maximum Power"
+        ]
+      }
+    ],
+    "guardianChip": [
+      {
+        "key": "Ally Chip",
+        "tracks": [
+          "Recovery Amount",
+          "Cooldown",
+          "Max Recovery"
+        ]
+      },
+      {
+        "key": "Attack Chip",
+        "tracks": [
+          "Percentage",
+          "Cooldown",
+          "Targets"
+        ]
+      },
+      {
+        "key": "Fetch Chip",
+        "tracks": [
+          "Cooldown",
+          "Find Chance",
+          "Double Find Chance"
+        ]
+      },
+      {
+        "key": "Bounty Chip",
+        "tracks": [
+          "Multiplier",
+          "Cooldown",
+          "Targets"
+        ]
+      },
+      {
+        "key": "Summon Chip",
+        "tracks": [
+          "Cooldown",
+          "Duration",
+          "Cash Bonus"
+        ]
+      },
+      {
+        "key": "Scout Chip",
+        "tracks": [
+          "Cooldown",
+          "Range Bonus",
+          "Duration"
+        ]
+      }
+    ],
+    "perk": [
+      {
+        "key": "0",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "1",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "2",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "3",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "4",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "5",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "6",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "7",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "8",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "9",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "10",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "11",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "12",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "13",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "14",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "20",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "21",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "22",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "23",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "24",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "25",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "26",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "27",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "28",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "40",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "41",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "42",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "43",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "44",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "45",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "46",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "47",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "48",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "49",
+        "tracks": [
+          "default"
+        ]
+      }
+    ],
+    "card": [
+      {
+        "key": "Damage",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Attack Speed",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Health",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Health Regen",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Range",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Cash",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Coins",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Slow Aura",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Critical Chance",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Enemy Balance",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Extra Defense",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Fortress",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Free Upgrades",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Extra Orb",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Plasma Cannon",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Critical Coin",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Wave Skip",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Intro Sprint",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Land Mine Stun",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Recovery Package Chance",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Cells",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Death Ray",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Energy Net",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Super Tower",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Second Wind",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Demon Mode",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Energy Shield",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Wave Accelerator",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Berserker",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Ultimate Crit",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Nuke",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      },
+      {
+        "key": "Area of Effect",
+        "tracks": [
+          "default",
+          "masteryUnlock"
+        ]
+      }
+    ],
+    "module": [
+      {
+        "key": "Fodder Cannon",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Astral Deliverance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Being Annihilator",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Death Penalty",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Havoc Bringer",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Shrink Ray",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Amplifying Strike",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Gilded Sniper",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fodder Armor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Anti-Cube Portal",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Negative Mass Projector",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Wormhole Redirector",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Space Displacer",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Sharp Fortitude",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Orbital Augment",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Sentry Protocol",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fodder Generator",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Singularity Harness",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Galaxy Compressor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Pulsar Harvester",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Black Hole Digestor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Project Funding",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Restorative Bonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Infinity Threshold",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Fodder Core",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Om Chip",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Harmony Conductor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Dimension Core",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Multiverse Nexus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Magnetic Hook",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Primordial Collapse",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "Tactical Barrage",
+        "tracks": [
+          "default"
+        ]
+      }
+    ],
+    "moduleSlot": [
+      {
+        "key": "Cannon",
+        "tracks": [
+          "primary",
+          "assist",
+          "multiplierEfficiency",
+          "substatEfficiency"
+        ]
+      },
+      {
+        "key": "Armor",
+        "tracks": [
+          "primary",
+          "assist",
+          "multiplierEfficiency",
+          "substatEfficiency"
+        ]
+      },
+      {
+        "key": "Generator",
+        "tracks": [
+          "primary",
+          "assist",
+          "multiplierEfficiency",
+          "substatEfficiency"
+        ]
+      },
+      {
+        "key": "Core",
+        "tracks": [
+          "primary",
+          "assist",
+          "multiplierEfficiency",
+          "substatEfficiency"
+        ]
+      }
+    ],
+    "vaultTree": [
+      {
+        "key": "harmony.gameplay.autoRestartRun",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.gameplay.adGemStack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.gameplay.damageCapSlider",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.gameplay.globalPresets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.additionalCardSlot",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.chargeBerserker",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.demonModeAutomation",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.smartDemonModeAutomation",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.nukeAutomation",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.smartNukeAutomation",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.deathRayToggle",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.spawnAcceleratorToggle",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.lifeSavingOrdering",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.cards.energyShieldRestriction",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.ultimateWeapons.missileBarrageAutomation",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.ultimateWeapons.smartMissileBarrageAutomation",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.ultimateWeapons.blackHoleSizeSlider",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.ultimateWeapons.swampRangeSlider",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.modules.autoShatterRareModules",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.modules.dailyMissionShardType",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.modules.freeMissionReroll",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.modules.moduleRerollDiscount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.modules.modulePresets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.bots.botRespecDiscount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.bots.botPresets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.bots.botRange",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.bots.botCooldownSliders",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.workshop.workshopRespecDiscount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.workshop.workshopPresets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.workshop.enhancementsDiscount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.workshop.workshopOrbAdjuster",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.guardian.guardianRespecDiscount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "harmony.guardian.guardianPresets",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.damage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.attackSpeed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.criticalChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.critFactor",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.damageMeter",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.multishotChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.rapidFireChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.bounceShotChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.superCritChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.superCritMult",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.rendArmorChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.attack.rendArmorMult",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.healthRegen",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.defense",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.defenseAbsolute",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.thornDamage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.knockbackChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.knockbackForce",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.orbSpeed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.orbs",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.shockwaveSize",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.shockwaveFrequency",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.deathDefy",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.wallHealth",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.defense.wallRebuild",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.cash",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.cashWave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.coinsKill",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.coinsWave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.freeAttackUpgrade",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.freeDefenseUpgrade",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.freeUtilityUpgrade",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.interestWave",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.recoveryAmount",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.maxRecovery",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.enemyAttackSkip",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.utility.enemyHealthSkip",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.ultimateDamage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.chainLightningDamage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.smartMissileDamage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.deathWaveDamage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.innerLandMineDamage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.goldenTowerBonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.swampDamage",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.spotlightBonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "power.ultimateWeapons.blackHoleSize",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.basic.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.basic.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.basic.CoinBonus",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.fast.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.fast.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.fast.Speed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.tank.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.tank.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.simple.tank.Mass",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.boss.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.boss.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.boss.CommonDropChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.ranged.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.ranged.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.ranged.AttackRange",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.protector.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.protector.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.advanced.protector.Radius",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.vampire.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.vampire.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.vampire.AttackSpeed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.scatter.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.scatter.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.scatter.AttackSpeed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.ray.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.ray.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.elites.ray.AttackSpeed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.saboteur.AttackSpeed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.saboteur.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.saboteur.AttackMissChance",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.commander.PulseEffect",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.commander.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.commander.PulseSpeed",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.overcharge.Attack",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.overcharge.Health",
+        "tracks": [
+          "default"
+        ]
+      },
+      {
+        "key": "enemy.fleets.overcharge.AttackExponent",
+        "tracks": [
+          "default"
+        ]
+      }
+    ]
+  }
+}
