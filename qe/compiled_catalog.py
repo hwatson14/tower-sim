@@ -61,6 +61,11 @@ class Track:
         self._effect = tuple(_number(self.rows.get(i, {}).get('effectValue')) for i in range(self.max_level + 1))
         self._cost, self._cost_missing = self._prefix('cost')
         self._time, self._time_missing = self._prefix('durationSeconds1x')
+        currencies = {r.get('secondaryCurrency') for r in self.rows.values() if r.get('secondaryCurrency')}
+        if len(currencies) > 1:
+            raise ValueError(f'conflicting secondary currencies: {self.id}')
+        self.secondary_currency = next(iter(currencies), None)
+        self._secondary_cost, self._secondary_missing = self._prefix('secondaryCost')
         self.effect_unit = self._unit()
 
     def _rows(self, rows):
@@ -120,6 +125,11 @@ class Track:
             raise ValueError(f"missing currency: {self.id}")
         return self._range(start, target, self._cost, self._cost_missing)
 
+    def secondary_list_cost(self, start, target):
+        if not self.secondary_currency:
+            raise ValueError(f'missing secondary currency: {self.id}')
+        return self._range(start, target, self._secondary_cost, self._secondary_missing)
+
     def research_seconds_1x(self, start, target):
         return self._range(start, target, self._time, self._time_missing)
 
@@ -128,7 +138,8 @@ class Track:
         return {'rows': len(self.rows), 'max_level': self.max_level,
                 'cost_steps': self.max_level - self._cost_missing[-1],
                 'effect_levels': sum(v is not None for v in self._effect),
-                'time_steps': self.max_level - self._time_missing[-1]}
+                'time_steps': self.max_level - self._time_missing[-1],
+                'secondary_cost_steps': self.max_level - self._secondary_missing[-1]}
 
     def bind(self, inputs, rules, *, level_zero_effect=None):
         """Add lookup/range nodes; explicit level-zero overrides only when a caller has evidence."""
@@ -153,7 +164,8 @@ class Track:
             status = 'catalog_with_explicit_level_zero_assumption' if level_zero_effect is not None else 'catalog_base_unverified'
             rules[p+'/base_effect'] = Rule((level,), lookup, self.effect_unit, self.source, status)
         for field, totals, missing, unit in [('list_cost', self._cost, self._cost_missing, self.currency),
-                                            ('research_seconds_1x', self._time, self._time_missing, 's')]:
+                                            ('research_seconds_1x', self._time, self._time_missing, 's'),
+                                            ('secondary_list_cost', self._secondary_cost, self._secondary_missing, self.secondary_currency)]:
             if not unit or self.max_level == missing[-1]:
                 continue
             inputs[start] = Input('level', high=self.max_level, integer=True)
@@ -198,6 +210,20 @@ class Catalog:
     @classmethod
     def load(cls, index_path, ladders_path):
         return cls(json.loads(Path(index_path).read_text(encoding='utf-8')), json.loads(Path(ladders_path).read_text(encoding='utf-8')))
+
+    @classmethod
+    def load_many(cls, index_path, ladder_paths):
+        """Load explicit version-matched shards; duplicate tracks are rejected."""
+        index = json.loads(Path(index_path).read_text(encoding='utf-8'))
+        fields = ('schema_version', 'catalog', 'catalog_version', 'game_version')
+        meta = {k: index[k] for k in fields}
+        entries = []
+        for path in ladder_paths:
+            shard = json.loads(Path(path).read_text(encoding='utf-8'))
+            if any(shard.get(k) != v for k, v in meta.items()):
+                raise ValueError(f'catalog shard version mismatch: {path}')
+            entries.extend(shard['entries'])
+        return cls(index, dict(meta, entries=entries))
 
     def engine(self):
         inputs, rules = {}, {}
