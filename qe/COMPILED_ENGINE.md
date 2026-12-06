@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–3
+# Compiled mechanics engine: isolated rebuild, tranches 1–4
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -121,3 +121,35 @@ python -m app.tools.benchmark_compiled_composition
 ### Next
 
 Complete the remaining 282 indexed tracks and 43 sparse ranges. Prioritize capturing version-matched full data exports or validating legacy tables against current source anchors rather than inventing gaps. Add raw account/build adapter for all required levels, slot activation/substat unlocks, unique effects and rarity curves; complete per-stat modifier semantics and integrate timing/event mechanics. Verify on an actual repository checkout, independent game readings and realistic full-graph workloads before retiring legacy QE. No UI/optimiser scope or production cutover yet.
+
+## Tranche 4: full indexed inventory and slot-aware module mechanics (2026-12-07)
+
+### Catalog status
+
+639/639 Rend 1.8.4 tracks, 27,649 rows across 21 ladder shards. 564 complete positive-level row ranges and 75 sparse ranges. The 282 newly captured tracks (11,321 rows) passed connector-side version, membership, uniqueness and row-bound checks; together with the earlier 357 structurally checked tracks, they cover the index. All 230 lab tracks, bot, guardian, perk and module tracks have data. The 32 per-copy module cost ladders are legacy data, not current slot upgrade prices. Perk rows can encode per-pick effects; do not mistake them for cumulative multipliers. Long-ladder holes, absent numeric effects and unverified cost/activation semantics remain open.
+
+### Module implementation
+
+- `qe/compiled_modules.py`: numerical module identity and rarity, operating slot level, per-roll raw identity/value, eight slot thresholds, main vs substat efficiency, rarity-specific unique effects. Main-factor curves are the legacy KB curve, with Ancestral star factors and eight rounded Rend anchor comparisons (absolute tolerance 0.011x); not exact current game certification. Nonzero Primary Module Bonus research fails closed pending its exact composition rule.
+- `kb/modules/tables/compiled-module-mechanics-v1.8.4.json`: pins legacy curve and 329 roll-table rows with source blob hashes; 32 current Rend module entries and 28 unique-effect rarity ladders. Current unique values override obsolete legacy values. All named raw roll aggregates are queryable; only selected core stat and UW consumers are linked. Reroll values may be supplied as observed raw values or looked up from the explicitly labelled legacy table.
+- Selected unique effects connected to the existing graph: BHD, GComp, MVN, Dimension Core, Sharp Fortitude. Assist unique rarity cap is a conditional model, not a fully independently verified rule. Being Annihilator and Primordial Collapse current values are retained, but their stateful mechanics are not implemented here. Duplicate active unique effects refuse to calculate without a stacking rule. Fractional effective count rounding remains unresolved.
+- `qe/compiled_module_account.py`: bracketed Rend preset adapter checks profile, preset, expected storage identities, operating levels, raw roll units and reported active thresholds. Keeps locked raw rolls for hypothetical slot upgrades. Account lab, card, relic, runtime, dissonance and other inputs still need separate binding. Private preset data was not committed.
+
+### Validation and performance
+
+35 focused local tests passed (0.87 s); 1,000 distinct module-change states checked against full recalculation and batch results. Local tests used the 113-track / 404-row source projection and reconstructed module table. Four new source/test/benchmark blob hashes matched the tested files. Local-only replay of a bracketed Rend preset at dataAt 2026-12-06T23:20:22.389Z (7 equipped copies, 52 recorded rolls including 7 locked): all 34 effective roll aggregates agreed with Rend-provided raw/effective roll terms to arithmetic tolerance. Assist lab percentages were interpreted using the 1pp/level ladder; locked cannon used neutral replay values. This validates the import and roll calculation, not full in-game panel or unique-effect accuracy.
+
+Synthetic 16-output workload, 125 compiled rules, 666 registered rules in the projected model: median 30.985 ms for 100,000 distinct module changes; 99.588 us mixed incremental; 165.863 us full requested scalar calculation. Cold model/session setup 14.602 ms excluding JSON loading and module curve compilation. Python 3.13.5, NumPy 2.3.5. No complete-run throughput claim.
+
+```sh
+python -m pytest -q tests/qe/test_compiled_engine.py tests/qe/test_compiled_catalog.py tests/qe/test_compiled_composition.py tests/qe/test_compiled_modules.py
+python -m app.tools.benchmark_compiled_modules
+```
+
+Added branch-only GitHub Actions smoke workflow `.github/workflows/compiled-engine-rebuild-smoke.yml`, read-only contents permission, no deployment: assert full index/data coverage, construct graph, run focused tests and benchmark. No run was visible at initial check. Full-checkout and legacy-suite execution remain unverified.
+
+### Next gates
+
+1. Verify full data load/tests on an actual checkout; resolve 75 sparse ranges from complete current sources and verify per-effect semantics. Do not confuse the full Rend track index with a complete inventory of gameplay behavior.
+2. Complete full-build account ingestion, remaining stat composition, perks, card/mastery rules, module unique effects, primary bonus and count rounding.
+3. Implement exact event/time-based mechanics (actual package jumps, synchronized/unsynchronized clocks, wave skipping, enemy state and battle conditions), then independently validate and benchmark full-game calculations. No optimiser, UI or production cutover yet.
