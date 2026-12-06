@@ -1,0 +1,131 @@
+"""Module curve, roll activation, unique interactions and snapshot adapter."""
+import os
+from pathlib import Path
+import numpy as np
+import pytest
+from qe.compiled_catalog import Catalog
+from qe.compiled_modules import ModuleTables, ROLES, build_module_model
+from qe.compiled_module_account import bind_rend_modules
+from qe.compiled_composition import slot
+from qe.compiled_level_model import level, lab, uw
+
+ROOT=Path(__file__).resolve().parents[2]
+STAMP='2026-12-07T00:00:00Z'
+
+
+@pytest.fixture(scope='module')
+def tables():
+    if os.getenv('TOWERSIM_TEST_CATALOG_DIR'):
+        return ModuleTables.load(Path(os.environ['TOWERSIM_TEST_CATALOG_DIR'])/'module-mechanics.json')
+    return ModuleTables.load(ROOT/'kb/modules/tables/compiled-module-mechanics-v1.8.4.json')
+
+
+@pytest.fixture(scope='module')
+def engine(tables):
+    if os.getenv('TOWERSIM_TEST_CATALOG_DIR'):
+        d=Path(os.environ['TOWERSIM_TEST_CATALOG_DIR']);c=Catalog.load(d/'index.json',d/'ladders.json')
+    else:
+        d=ROOT/'kb/global-rules/tables';index=d/'rend-catalog-index-v1.8.4.json'
+        c=Catalog.load_many(index,sorted(p for p in d.glob('rend-*-v1.8.4.json') if p!=index))
+    return build_module_model(c,tables)
+
+
+def session(engine,outputs,changes):
+    required=set(engine._order(outputs)) & engine.inputs.keys()
+    # Synthetic neutral fixture only, not a production input default policy.
+    state={k:1. if engine.inputs[k].unit=='x' else 0. for k in required}
+    state.update({k:v for k,v in changes.items() if k in required})
+    return engine.compile(state,outputs)
+
+
+def equipped(tables,role,side,name,rarity,lv):
+    p=f'module.{role.lower()}.{side}'
+    return {p+'.module_id':tables.module_id(role,name),p+'.rarity_id':tables.rarity_id(rarity),level(slot(role,side)):lv}
+
+
+def roll(tables,role,side,i,name,value):
+    p=f'module.{role.lower()}.{side}.roll.{i}'
+    return {p+'.id':tables.roll_id(role,name),p+'.value':value}
+
+
+def test_curve_rend_rounded_anchors(tables):
+    # Reference values returned separately by Rend next-upgrades, catalog 1.8.4.
+    # The old curve is not exact to all last displayed digits.
+    anchors=[('Cannon','Ancestral 1 Star',200,16.85),('Armor','Ancestral 3 Star',201,18.29),
+             ('Armor','Ancestral 2 Star',173,11.63),('Generator','Ancestral 1 Star',201,2.12),
+             ('Generator','Ancestral 5 Star',173,1.96),('Core','Ancestral 5 Star',201,25.36),
+             ('Core','Ancestral 3 Star',201,23.73),('Core','Ancestral 3 Star',171,15.33)]
+    for r,rarity,l,expected in anchors:assert tables.main(r,rarity,l)==pytest.approx(expected,abs=.011)
+    with pytest.raises(ValueError):tables.main('Armor','Ancestral',-1)
+    assert tables.legacy_roll('Armor','Thorn Damage','Ancestral')[1]==10
+
+
+def test_operating_slot_unlock_and_assist_scaling(engine,tables):
+    state=equipped(tables,'Armor','primary','Sharp Fortitude','Ancestral 3 Star',200)|equipped(tables,'Armor','assist','Negative Mass Projector','Ancestral 2 Star',173)
+    state|=roll(tables,'Armor','primary',1,'Health Regen',400)|roll(tables,'Armor','primary',7,'Defense',8)|roll(tables,'Armor','primary',8,'Wall Health',120)
+    state|=roll(tables,'Armor','assist',1,'Health Regen',400)|roll(tables,'Armor','assist',7,'Defense',8)
+    state|={level(slot('Armor','substatEfficiency')):10,level(slot('Armor','multiplierEfficiency')):5,'module.armor.assist_unique_rank':1}
+    outputs=['module.armor.effective.Health Regen','module.armor.effective.Defense','module.armor.effective.Wall Health','module.armor.main_factor']
+    s=session(engine,outputs,state);r=s.calculate()
+    assert r[outputs[0]]==440 and r[outputs[1]]==0 and r[outputs[2]]==0
+    assert r[outputs[3]]==pytest.approx(tables.main('Armor','Ancestral 3 Star',200)*(1+.05*(tables.main('Armor','Ancestral 2 Star',173)-1)))
+    assert s.calculate({level(slot('Armor','primary')):201})[outputs[1]]==8
+    assert s.calculate({level(slot('Armor','primary')):241})[outputs[2]]==120
+    assert s.calculate({level(slot('Armor','assist')):201})[outputs[1]]==pytest.approx(.8)
+    assert s.calculate({level(lab('Assist Module Substats - Armor')):1})[outputs[0]]==444
+    with pytest.raises(ValueError):s.calculate({level(lab('Primary Module Bonus - Armor')):1})
+    assert s.calculate()==r
+
+
+def test_current_unique_values_and_swaps(engine,tables):
+    state=equipped(tables,'Generator','primary','Black Hole Digestor','Ancestral',201)|equipped(tables,'Generator','assist','Galaxy Compressor','Ancestral',173)
+    state|=equipped(tables,'Core','primary','Multiverse Nexus','Ancestral',201)|equipped(tables,'Core','assist','Dimension Core','Ancestral',171)
+    state|=equipped(tables,'Armor','primary','Sharp Fortitude','Ancestral',201)
+    state|=equipped(tables,'Cannon','primary','Being Annihilator','Ancestral',200)
+    state|={'module.generator.assist_unique_rank':1,'module.core.assist_unique_rank':1}
+    outputs=['bhd.bonus_per_trigger','gcomp.reduction','mvn.offset','cl.dc.stack_cap','wall.sharp_fortitude_factor','module.cannon.unique.Being Annihilator.value']
+    s=session(engine,outputs,state);r=s.calculate()
+    assert list(r.values())==pytest.approx([.1,10,-10,5,2.5,14])
+    assert s.calculate({'module.generator.assist_unique_rank':4,'module.core.assist_unique_rank':4})['gcomp.reduction']==20
+    assert s.calculate({'module.generator.primary.module_id':tables.module_id('Generator','Project Funding')})['bhd.bonus_per_trigger']==0
+    assert s.calculate({'module.core.primary.module_id':tables.module_id('Core','Primordial Collapse')})['mvn.offset']==0
+    with pytest.raises(ValueError):s.calculate({'module.generator.assist.module_id':tables.module_id('Generator','Black Hole Digestor')})
+
+
+def test_core_substats_feed_level_driven_weapon_math(engine,tables):
+    state=equipped(tables,'Core','primary','Dimension Core','Ancestral',201)
+    state|=roll(tables,'Core','primary',1,'Chain Lightning - Chance',15)|roll(tables,'Core','primary',7,'Chain Lightning - Damage',250)|roll(tables,'Core','primary',2,'Golden Tower - Cooldown',-12)
+    state|={level(uw('Chain Lightning','Damage')):19,level(uw('Chain Lightning','Chance %')):9,level(uw('Golden Tower','Cooldown')):18,'cl.multiplier.other_factor':1,'cl.multiplier.other_additive':0}
+    outputs=['cl.multiplier','cl.chance_pct','gt.period'];s=session(engine,outputs,state);r=s.calculate()
+    assert r['cl.multiplier']==pytest.approx((898+250)*tables.main('Core','Ancestral',201))
+    assert r['cl.chance_pct']==33.5 and r['gt.period']==108
+    r=s.calculate({level(slot('Core','primary')):200});assert r['cl.multiplier']==pytest.approx(898*tables.main('Core','Ancestral',200))
+
+
+def test_module_batch_parity(engine,tables):
+    state=equipped(tables,'Armor','primary','Sharp Fortitude','Ancestral',200)|equipped(tables,'Armor','assist','Negative Mass Projector','Ancestral',173)
+    state|=roll(tables,'Armor','primary',7,'Defense',8)|roll(tables,'Armor','assist',1,'Health Regen',400)
+    state|={level(slot('Armor','substatEfficiency')):10,level(slot('Armor','multiplierEfficiency')):5,'module.armor.assist_unique_rank':1}
+    outputs=['module.armor.main_factor','module.armor.effective.Defense','module.armor.effective.Health Regen','wall.sharp_fortitude_factor'];s=session(engine,outputs,state)
+    n=1000;rng=np.random.default_rng(417);changes={level(slot('Armor','primary')):rng.integers(160,301,n),level(slot('Armor','substatEfficiency')):rng.integers(2,71,n),'module.armor.assist.roll.1.value':np.linspace(1,400,n)}
+    b=s.batch(changes)
+    for i in range(n):
+        delta={k:v[i] for k,v in changes.items()};f=s.calculate_full(delta);assert s.calculate(delta)==f
+        for k,v in f.items():assert b[k][i]==pytest.approx(v)
+
+
+def test_rend_module_adapter_preserves_locked_raw_rolls(engine,tables):
+    expected={(r,s):None for r in ROLES for s in ('primary','assist')};expected['Armor','primary']='fixture-copy'
+    entities=[{'domain':'moduleSlot','key':r,'tracks':[{'track':'primary','level':200}], 'meta':{'assistUnlocked':False}} for r in ROLES]
+    module={'domain':'module','key':'fixture-copy','name':'Sharp Fortitude','meta':{'type':'Armor','equipped':True,'equippedSlot':'primary','effectiveLevel':200,'instanceLevel':1,'rarity':'Ancestral','subModuleEffects':[{'slot':7,'name':'Defense','rarity':'Ancestral','value':8,'unit':'%','active':False}]}}
+    entities.append(module);response={'profile':{'id':'fixture'},'modulePreset':{'id':1},'results':[{'entities':entities}]}
+    kwargs=dict(profile_id='fixture',preset_id=1,before_data_at=STAMP,after_data_at=STAMP)
+    state=bind_rend_modules(tables,response,expected,**kwargs)
+    assert state['module.armor.primary.roll.7.value']==8
+    assert state[level(slot('Armor','primary'))]==200
+    s=session(engine,['module.armor.effective.Defense'],state)
+    assert s.calculate()['module.armor.effective.Defense']==0
+    assert s.calculate({level(slot('Armor','primary')):201})['module.armor.effective.Defense']==8
+    module['meta']['effectiveLevel']=201
+    with pytest.raises(ValueError):bind_rend_modules(tables,response,expected,**kwargs)
+    with pytest.raises(ValueError):bind_rend_modules(tables,response,expected,**(kwargs|{'after_data_at':'2026-12-07T00:01:00Z'}))
