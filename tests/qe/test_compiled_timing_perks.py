@@ -55,11 +55,11 @@ def test_standard_and_tradeoff_anchors(model):
 def test_every_perk_pick_gate_and_uw_fixed_values(model):
     engine,_=model
     keys=[*range(15),*range(20,29),*range(40,50)]
-    outputs=[f'perk.{k}.picks' for k in keys]+['perk.uw.cf_duration_add','perk.uw.bh_duration_add','perk.uw.cl_damage_factor','perk.uw.ilm_extra_mines']
+    outputs=[f'perk.{k}.picks' for k in keys]+['perk.uw.cf_duration_add','perk.uw.bh_duration_add','perk.uw.cl_damage_factor','perk.uw.ilm_catalog_mine_value','perk.uw.ilm_extra_sets']
     st=run_perks()|picks(*[(k,1) for k in keys])
     st.update({'run.uw.'+n+'.available':1 for n in ('sm','ps','dw','ilm','gt','cl','cf','bh','sl')})
     s=session(model,outputs,st)
-    assert list(s.calculate().values())==[1]*34+[5,12,2,6]
+    assert list(s.calculate().values())==[1]*34+[5,12,2,6,1]
     assert s.calculate({level(lab('Standard Perks Bonus')):0})['perk.uw.bh_duration_add']==12
     with pytest.raises(ValueError):s.calculate({'run.uw.bh.available':0})
     assert s.calculate({'run.uw.bh.available':0,'run.perks_allowed':0})['perk.uw.bh_duration_add']==0
@@ -208,3 +208,30 @@ def test_mvn_and_perk_clock_integration(model):
     assert r['bh'].active_seconds==v['timing.bh.no_package_active_seconds']==84
     with pytest.raises(ValueError):trace_from_values(v,{'gt':80,'bh':81},200,())
     assert s.calculate({'run.perks_allowed':0})['bh.duration']==32
+
+
+def test_perk_bracket_intervals_and_no_retroactive_first_offer(model):
+    st=run_perks()|{level(lab('Waves Required')):13}
+    s=session(model,['perk.selected_count','perk.interval_base_waves','perk.current_bracket_interval_waves'],st)
+    assert list(s.calculate().values())==[0,200,187]
+    assert list(s.calculate(picks((10,3))).values())==[3,200,46]
+    twenty=picks((10,3),(0,5),(1,5),(2,5),(3,2))
+    assert list(s.calculate(twenty).values())==[20,250,59]
+    thirty=twenty|picks((3,5),(8,5),(7,2))
+    assert list(s.calculate(thirty).values())==[30,300,71]
+    forty=thirty|picks((5,5),(6,5))
+    assert list(s.calculate(forty).values())==[40,350,84]
+    assert s.calculate({'run.perks_allowed':0})['perk.current_bracket_interval_waves']==0
+    # Published 8% SPB / 3 PWR / 3 Waves Required example.
+    assert s.calculate(picks((10,3))|{level(lab('Waves Required')):3,level(lab('Standard Perks Bonus')):8})['perk.current_bracket_interval_waves']==69
+
+
+def test_explicit_package_reference_scenario():
+    # Same nominal clocks/package opportunities as a separately queried Rend
+    # sampled trace. Here first due = period, and we use continuous carry time.
+    # Do not force parity to Rend's one-second tick/window-start convention.
+    clocks=[Clock('GT',60,20,60,True,'extend'),Clock('BH',40,15,40,True),Clock('GB',50,20,50,False)]
+    events=[PackageEvent(t) for t in range(30,600,30)]
+    traces=trace_clocks(clocks,600,events,10)
+    assert [traces[k].active_seconds for k in ('GT','BH','GB')]==[250,285,220]
+    assert [overlap_seconds(traces[a],traces[b]) for a,b in [('GT','BH'),('GT','GB'),('BH','GB')]]==[150,110,105]
