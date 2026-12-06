@@ -25,7 +25,7 @@ def session(model,outputs,changes):
     engine,_=model
     required=set(engine._order(outputs))&engine.inputs.keys()
     # Explicit synthetic neutral fixture. Never a production default policy.
-    state={k:1. if engine.inputs[k].unit=='x' else 0. for k in required}
+    state={k:1. if engine.inputs[k].unit=='x' and not any(token in k for token in ('_additive','_substat','.roll.')) else 0. for k in required}
     state.update({k:v for k,v in changes.items() if k in required})
     return engine.compile(state,outputs)
 
@@ -96,6 +96,7 @@ def test_gt_research_perk_and_module_order(model):
         level(uw('Chrono Field','Duration')):15,level(lab('Chrono Field Duration')):30})
     s=session(model,['gt.multiplier','gt.duration','bh.duration','bh.multiplier','cf.duration'],st)
     assert s.calculate()==pytest.approx({'gt.multiplier':(15.4+3.75)*1.5+4,'gt.duration':49,'bh.duration':44,'bh.multiplier':11,'cf.duration':55})
+    assert s.calculate({'gt.multiplier.other_additive':1})['gt.multiplier']==pytest.approx((15.4+3.75+1)*1.5+4)
     r=s.calculate({'run.perks_allowed':0})
     assert r==pytest.approx({'gt.multiplier':15.4+3.75+4,'gt.duration':49,'bh.duration':32,'bh.multiplier':11,'cf.duration':50})
 
