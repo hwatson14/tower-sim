@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–4
+# Compiled mechanics engine: isolated rebuild, tranches 1–5
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -153,3 +153,35 @@ Added branch-only GitHub Actions smoke workflow `.github/workflows/compiled-engi
 1. Full data load/focused tests passed on GitHub. Resolve 75 sparse ranges from complete current sources and verify per-effect semantics; run legacy suite before cutover. Do not confuse the full Rend track index with a complete inventory of gameplay behavior.
 2. Complete full-build account ingestion, remaining stat composition, perks, card/mastery rules, module unique effects, primary bonus and count rounding.
 3. Implement exact event/time-based mechanics (actual package jumps, synchronized/unsynchronized clocks, wave skipping, enemy state and battle conditions), then independently validate and benchmark full-game calculations. No optimiser, UI or production cutover yet.
+
+
+## Tranche 5: run perks, event timing and current perk interval (2026-12-07)
+
+### Implemented
+
+- `qe/compiled_run_mechanics.py` extends the same compiled module/stat graph. All 34 Rend perk IDs have explicit selected-pick gates and numeric effects, including beneficial and harmful sides of trade-offs. Run permission, perk unlock and UW availability remain distinct from permanent levels. Standard pick stacking, integer additions, trade-off research, boss-health half-strength research and fixed UW effects follow the reviewed community rules. The ILM set flag is separate from the catalog's raw mine value; the random UW grant flag does not select or instantiate a weapon. Not every perk has a downstream gameplay consumer yet.
+- Perk effects feed tower HP, damage, regen, raw defense (before cap), wall/CL dependencies, free-upgrade terms and the explicit with-perks Coins/Kill output. GT/BH/CF/CL/SL timing and bonus effects are connected. GT bonus research is additive before the fixed perk; the module bonus is outside the perk. GT duration and BH qualifying-kill coin bonus research now drive their outputs directly. Caller-supplied other runtime modifiers must exclude the newly integrated effects. Free-upgrade perk stage remains legacy-modelled, not independently verified.
+- Current perk-bracket interval uses actual active selected count and Waves Required research, with exact integer-rational floor at the 200/250/300/350 base brackets. It is not a complete acquisition schedule; PWR is not assumed before being selected.
+- `qe/compiled_timing.py` inverts continuous virtual cooldown time t + reduction * N_regular(t) to obtain cast timestamps, retaining excess progress. Regular package events are explicit; Ally packages and exempt clocks do not receive a jump. Seeded sampling accepts explicit opportunity times, probability and guarantee flags, not invented wave or boss rules. Initial phase and all clocks are explicit. GT extension and BH/CF union windows are declared model semantics; supplied pulse offsets may be used for non-extended clocks. Multiple crossed thresholds count as modeled casts. Casts, active-window starts, coverage and overlap remain distinct. No spatial kill model or hidden tick/queue policy is asserted.
+- The timing model consumes the same compiled GT/BH/CF cooldowns, durations and MVN/GComp inputs. Natural no-package finite-horizon coverage is vectorised without allocating event traces. Existing mean-clock proxy outputs remain separately labelled; event traces do not silently substitute for them.
+
+### Sources and evidence boundaries
+
+Rend catalog 1.8.4 / game-data version 2026111400. Community references: [perk rules](https://www.tower-hub.com/wiki/system/perks), [v29.1.3 perk mechanics](https://tower-loop.com/the-tower/perks/), [GT ordering](https://tower-loop.com/the-tower/perks/golden-tower/), [boss-health half scaling](https://tower-loop.com/the-tower/perks/boss-health-speed/), [PWR intervals](https://tower-loop.com/the-tower/perks/perk-wave-requirement/), [GT window extension](https://www.tower-hub.com/wiki/uw/golden-tower), [GComp eligibility](https://tower-loop.com/the-tower/modules/galaxy-compressor/). These are dated model/reference inputs, not game-panel verification.
+
+A separate Rend uw-uptime-simulator call (synthetic, 600s; GT 60/20, BH 40/15, GB 50/20; 100% regular package opportunities every 30s; 10s reduction) returned 19 packages and active seconds 251/285/221. The explicit continuous model with first due = nominal period returns 250/285/220 and 19 packages. GT/BH, GT/GB, BH/GB overlap seconds: Rend sampled 144/112/105 versus continuous 150/110/105. Rend starts GT/GB windows at second 49 in this example; the new model uses a half-open continuous horizon and explicit phase. Exact equality is not claimed and timing/queue/cast conventions must be independently verified. The comparison is not calibrated by shifting phases to fit the reference.
+
+### Full-checkout results
+
+[GitHub run 47719031245](https://github.com/hwatson14/tower-sim/actions/runs/47719031245) on code commit 5cee3ed4eb7a81b2b79c50f238c7db7d839a3614 passed: 639 tracks, 1,893 registered rules, 48 focused tests in 2.09s. Tests cover 1,000 distinct perk-state parity cases, all 34 gates, source arithmetic anchors, bracket boundaries, 500 independent integer-tick trace oracle cases, 200 fractional no-package comparisons, event exclusions, pulses, extension, overlap and MVN/perk integration. Initial CI had one test-fixture failure (a neutral additive x-valued input was initialized to 1 rather than 0); corrected fixture and independent nonzero input assertion retained. No legacy full suite or in-game certification.
+
+Full-checkout benchmark medians (latest run): 100,000 distinct perk states, eight outputs and 36 compiled rules, 10.377 ms; 100,000 distinct no-package periodic coverage evaluations, 0.988 ms; 1,000 distinct one-hour three-clock event traces with 97 common regular packages and overlap, 289.173 ms. Earlier successful run 47718831723 measured 9.019 ms / 0.578 ms / 155.135 ms respectively. Different CI runner performance; no full-combat throughput claim. The existing 100k module workload also ran successfully (29.215 ms latest). Reproduce with:
+
+```sh
+python -m pytest -q tests/qe/test_compiled_engine.py tests/qe/test_compiled_catalog.py tests/qe/test_compiled_composition.py tests/qe/test_compiled_modules.py tests/qe/test_compiled_timing_perks.py
+python -m app.tools.benchmark_compiled_timing
+```
+
+### Next
+
+Retain the exact conditional timing kernel; complete wave and enemy state transitions, package and wave-skip opportunity generation, combat/damage and survivability mechanics, remaining unique-effect and mastery consumers, and full account snapshot ingestion. Resolve actual activation order, tick/queue semantics, perk acquisition changes during traces, and the 75 sparse catalog ranges before full-game certification. No production cutover, UI, optimiser, or claimed complete-run prediction.
