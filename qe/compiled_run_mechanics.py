@@ -86,7 +86,12 @@ def build_run_model(catalog,tables):
             deps=[p];fn=lambda n:b*n
         else:
             raise ValueError(kind)
-        unit='x' if 'multiplier' in kind or 'remaining' in kind else 'raw'
+        if 'multiplier' in kind or 'remaining' in kind:unit='x'
+        elif name.endswith('_pp'):unit='pp'
+        elif name.endswith('_duration_add'):unit='s'
+        elif name.endswith('_reduction_m'):unit='m'
+        elif name.endswith('game_speed_add'):unit='speed'
+        else:unit='count'
         return add(name,deps,fn,unit)
     # Separate outputs preserve stage/target semantics and trade-off downsides.
     for k,name in [(0,'health'),(1,'damage'),(2,'regen'),(3,'coins'),(5,'interest'),(6,'mine_damage'),(13,'cash'),(14,'absolute_defense')]:
@@ -98,8 +103,10 @@ def build_run_model(catalog,tables):
         node(k,'perk.standard.'+name,'fixed_add')
     for k,name in [(21,'swamp_radius_factor'),(24,'gt_bonus_factor'),(25,'cl_damage_factor'),(28,'sl_damage_factor')]:
         node(k,'perk.uw.'+name,'fixed_multiplier')
-    for k,name in [(20,'sm_extra_missiles'),(22,'dw_extra_waves'),(23,'ilm_extra_mines'),(26,'cf_duration_add'),(27,'bh_duration_add')]:
+    for k,name in [(20,'sm_extra_missiles'),(22,'dw_extra_waves'),(23,'ilm_catalog_mine_value'),(26,'cf_duration_add'),(27,'bh_duration_add')]:
         node(k,'perk.uw.'+name,'fixed_add')
+    # The raw catalog value is not proof of the count in every extra set.
+    node(23,'perk.uw.ilm_extra_sets','fixed_add',value=1.)
     for k,name in [(40,'damage_factor'),(41,'coin_factor'),(46,'cash_wave_factor'),(47,'regen_factor'),(49,'lifesteal_factor')]:
         node(k,'perk.trade.'+name,'trade_multiplier')
     for k,name in [(42,'enemy_health_factor'),(43,'enemy_damage_factor'),(45,'enemy_speed_factor'),(48,'boss_health_factor')]:
@@ -120,6 +127,15 @@ def build_run_model(catalog,tables):
         'boss_specific_health_factor':['perk.trade.boss_health_factor','perk.trade.boss_health_penalty'],
         'lifesteal_factor':['perk.trade.lifesteal_factor','perk.trade.lifesteal_penalty'],
     }.items():add('perk.total.'+target,deps,_product,'x')
+    keys=list(range(15))+list(range(20,29))+list(range(40,50))
+    add('perk.selected_count',[f'perk.{k}.picks' for k in keys],lambda *a:sum(a),'count')
+    add('perk.interval_base_waves',['perk.selected_count'],lambda n:where(n>=40,350,where(n>=30,300,where(n>=20,250,200))),'waves')
+    def interval(base,wr,n,spb_pp,allowed,unlocked):
+        # Use integer-valued rational arithmetic before the floor to avoid
+        # binary floating round-off at exact wave breakpoints.
+        return where((allowed>0)&(unlocked>0),((base-wr)*(10000-20*n*(100+spb_pp)))//10000,0.)
+    add('perk.current_bracket_interval_waves',['perk.interval_base_waves',level(lab('Waves Required')),'perk.10.picks',spb,enabled,unlock],
+        interval,'waves',SOURCE+'; current bracket only, not a complete offer timeline')
     def wrap(name,modifier,operation):
         old=rules[name];base='preperk.'+name
         rules[base]=old
