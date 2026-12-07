@@ -50,7 +50,9 @@ class Track:
     """Exact integer primary list-price/time ladders and numeric base effects."""
     def __init__(self, identity, raw, source):
         self.id = identity
-        self.source = source
+        self.source = source + (('; ' + raw['completion_source']) if raw.get('completion_source') else '')
+        self.pricing_retired = bool(raw.get('pricing_retired',False))
+        self.pricing_min_level = _level(raw.get('pricing_min_level',0))
         self.max_level = _level(raw['maxLevel'])
         self.currency = raw.get('currency')
         self.is_plus = bool(raw.get('isPlusTrack'))
@@ -115,7 +117,9 @@ class Track:
 
     def _range(self, start, target, totals, missing):
         start, target = self._check(start), self._check(target)
-        if target < start or missing[target] != missing[start]:
+        if self.pricing_retired:
+            raise ValueError(f'retired per-copy pricing; use moduleSlot: {self.id}')
+        if start < self.pricing_min_level or target < start or missing[target] != missing[start]:
             raise ValueError(f"invalid or incompletely priced range: {self.id} {start}->{target}")
         return totals[target] - totals[start]
 
@@ -139,7 +143,8 @@ class Track:
                 'cost_steps': self.max_level - self._cost_missing[-1],
                 'effect_levels': sum(v is not None for v in self._effect),
                 'time_steps': self.max_level - self._time_missing[-1],
-                'secondary_cost_steps': self.max_level - self._secondary_missing[-1]}
+                'secondary_cost_steps': self.max_level - self._secondary_missing[-1],
+                'pricing_retired': self.pricing_retired, 'pricing_min_level': self.pricing_min_level}
 
     def bind(self, inputs, rules, *, level_zero_effect=None):
         """Add lookup/range nodes; explicit level-zero overrides only when a caller has evidence."""
@@ -163,12 +168,14 @@ class Track:
                 return value
             status = 'catalog_with_explicit_level_zero_assumption' if level_zero_effect is not None else 'catalog_base_unverified'
             rules[p+'/base_effect'] = Rule((level,), lookup, self.effect_unit, self.source, status)
+        if self.pricing_retired:
+            return
         for field, totals, missing, unit in [('list_cost', self._cost, self._cost_missing, self.currency),
                                             ('research_seconds_1x', self._time, self._time_missing, 's'),
                                             ('secondary_list_cost', self._secondary_cost, self._secondary_missing, self.secondary_currency)]:
             if not unit or self.max_level == missing[-1]:
                 continue
-            inputs[start] = Input('level', high=self.max_level, integer=True)
+            inputs[start] = Input('level', low=self.pricing_min_level, high=self.max_level, integer=True)
             # Exact integer differences before the numerical engine's float64 conversion.
             # Python integers handle tables larger than int64 without cancellation.
             arr = np.array(totals, dtype=np.int64 if totals[-1] <= np.iinfo(np.int64).max else object)
@@ -178,7 +185,7 @@ class Track:
                 if not isinstance(a, np.ndarray) and not isinstance(b, np.ndarray):
                     return float(self._range(int(a), int(b), totals, missing))
                 a, b = np.asarray(a, dtype=np.intp), np.asarray(b, dtype=np.intp)
-                if np.any(b < a) or np.any(gaps[b] != gaps[a]):
+                if np.any(a < self.pricing_min_level) or np.any(b < a) or np.any(gaps[b] != gaps[a]):
                     raise ValueError(f"invalid or incomplete range: {self.id}")
                 return np.asarray(arr[b] - arr[a], dtype=np.float64)
             rules[p+'/'+field] = Rule((start, level), delta, unit, self.source, 'catalog_list_value_float64_unverified')
