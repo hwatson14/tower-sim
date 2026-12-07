@@ -191,7 +191,7 @@ def build_module_model(catalog,tables):
     # The existing level model takes an effective additive term; explicitly separate
     # other sources from module rolls. Count rounding is not assumed: existing
     # quantity validation rejects fractional combined counts.
-    for name,stat in [('cl.multiplier','Chain Lightning - Damage'),('cl.quantity','Chain Lightning - Quantity'),('cl.chance_pct','Chain Lightning - Chance'),('cf.duration','Chrono Field - Duration'),('cf.period','Chrono Field - Cooldown'),('gt.duration','Golden Tower - Duration'),('gt.period','Golden Tower - Cooldown'),('gt.multiplier','Golden Tower - Bonus'),('bh.duration','Black Hole - Duration'),('bh.period','Black Hole - Cooldown'),('dw.period','Death Wave - Cooldown'),('sl.angle','Spotlight - Angle'),('sl.multiplier','Spotlight - Bonus')]:
+    for name,stat in [('cl.multiplier','Chain Lightning - Damage'),('cl.quantity','Chain Lightning - Quantity'),('cl.chance_pct','Chain Lightning - Chance'),('cf.duration','Chrono Field - Duration'),('cf.period','Chrono Field - Cooldown'),('cf.slow_uncapped_pct','Chrono Field - Speed Reduction'),('gt.duration','Golden Tower - Duration'),('gt.period','Golden Tower - Cooldown'),('gt.multiplier','Golden Tower - Bonus'),('bh.duration','Black Hole - Duration'),('bh.period','Black Hole - Cooldown'),('dw.period','Death Wave - Cooldown'),('sl.angle','Spotlight - Angle'),('sl.multiplier','Spotlight - Bonus')]:
         key=name+'.resolved_additive';unit=inputs[key].unit
         other=primitive(name+'.other_additive',unit,low=-np.inf)
         add(key,[other,effective_name('Core',stat)],lambda a,b:a+b,unit)

@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–10
+# Compiled mechanics engine: isolated rebuild, tranches 1–11
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -282,6 +282,14 @@ The 6 December Rend run build and 7 December saved preset agree on the replayed 
 The saved state yielded a 5.2518e17 damage term with the unresolved Ultimate Damage relic term omitted, and 7.3000e17 under the alternative multiplicative assumption. Rend records a 39% relic value and marks its composition unknown. These two results are sensitivity cases. Rend supplied no observed hit for this context.
 
 Add `chain_lightning_enabled: true` to the private tournament capture and include the Chain Lightning catalog batch, Core assist labs, Core primary bonus lab and the two named UW Vault tracks. Use the same replay command with `--core-assist-level 200 --core-assist-level 201 --benchmark`. The local run evaluated 100,000 distinct candidate states across five upgrade dimensions and 16 requested outputs in 13.63 ms median. Incremental and full scalar medians were 39.57 µs and 109.44 µs. These timings cover the calculation graph. They leave event and forward-run throughput open. All 76 focused tests passed locally, and the full suite reproduced the previous draft's 252 unsuccessful test IDs.
+
+## Tranche 11: saved Chrono Field stats and controlled timing replay
+
+The compiled stat graph now composes the Chrono Field slow ladder and effective Core rolls, retaining the raw 90.25% sum and the documented 90% cap as separate values. The bracketed Rend capture gave 53.5 s duration (20 s base, 30 s lab, 3.5 s assist), 46.5 s cooldown (60 s base, −10 s primary, −3.5 s assist) and 25% damage reduction against affected enemies. The selected generator preset supplies zero Galaxy Compressor reduction. The 6 December run build independently matched the base and Core roll inputs. The current catalog notes cooldown reset at each cast and overlapping slow without stacking, which agrees with the existing union-window model.
+
+In a 300 s timeline with a first due time of 46.5 s, the saved setup covers 253.5 s continuously from its first cast. Eight supplied regular package events every 35 s, with a hypothetical 10 s reduction, move the start to 36.5 s for 263.5 s of coverage. The separate Rend sampled model with the same clock and deterministic package inputs returns starts of 46 s and 36 s, and 254 s and 264 s of coverage. Both models have continuous coverage after first activation. This checks modeled coverage within half a second and leaves actual cast timestamps, package banking, shared live clock phases and tick/queue behavior open.
+
+Run `python -m app.tools.replay_compiled_chrono_field private-capture.json --enabled yes --first-due 46.5 --horizon 300` with the private `bind_rend_build` arguments and the Chrono Field and Core lab batches. Add the package timestamps and a reduction override to reproduce a controlled comparison. All 77 focused tests passed locally, including slow-cap crossing and both coverage cases.
 
 ## Remaining work to finish the mechanics engine
 

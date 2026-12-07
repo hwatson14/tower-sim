@@ -168,4 +168,5 @@ def test_coverage_is_dependency_derived(catalog,engine):
     assert 'cl.expected_dps' in cl['runtime_outputs']
     assert cl['mechanics_verified'] is False
     slow=next(r for r in rows if r['entity']=='Chrono Field' and r['track']=='Slow %')
-    assert slow['status']=='catalog_only'
+    assert slow['status']=='runtime_linked'
+    assert 'cf.slow_pct' in slow['runtime_outputs']

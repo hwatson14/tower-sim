@@ -8,6 +8,7 @@ import math
 from types import MappingProxyType
 import numpy as np
 from .compiled_engine import Engine, Input, Rule
+from .compiled_level_model import compile_account, effect, uw
 from .compiled_run_mechanics import build_run_model
 from .compiled_mechanics import where, maximum
 
@@ -15,6 +16,11 @@ SOURCE = 'Rend 1.8.4 MVN/GComp descriptions; TowerLoop v29.1.3; explicit continu
 MAX_CASTS = 1_000_000
 TIMING_OUTPUTS=('gt.enabled','bh.enabled','cf.enabled','gt.duration','bh.duration','cf.duration',
                 'gt.period','bh.period','cf.period','mvn.period','gcomp.reduction')
+CHRONO_FIELD_REPLAY_OUTPUTS = (
+    *(effect(uw('Chrono Field', track)) for track in ('Duration', 'Cooldown', 'Slow %')),
+    'cf.enabled', 'cf.duration', 'cf.period', 'cf.slow_uncapped_pct', 'cf.slow_pct', 'cf.dr_pct',
+    'gcomp.reduction',
+)
 
 
 def _finite(value,name,low=0.,strict=False):
@@ -158,6 +164,27 @@ def trace_clocks(clocks,horizon,packages,package_reduction):
         casts=_cast_times(c,horizon,times,reduction)
         traces[c.name]=ClockTrace(c,horizon,casts,_windows(c,casts,horizon))
     return MappingProxyType(traces)
+
+
+def compile_chrono_field_replay(engine, snapshot, *, enabled):
+    """Compile the saved loadout before perks, with explicit CF activation."""
+    if type(enabled) is not bool:
+        raise ValueError('Chrono Field activation must be boolean')
+    return compile_account(engine, snapshot, CHRONO_FIELD_REPLAY_OUTPUTS, modifiers={
+        'cf.enabled': int(enabled),
+        'cf.duration.other_additive': 0,
+        'cf.period.other_additive': 0,
+        'cf.slow_uncapped_pct.other_additive': 0,
+    })
+
+
+def trace_chrono_field(values, first_due, horizon, packages):
+    """Replay CF alone under the explicit carry-clock and union-window model."""
+    gate = values['cf.enabled']
+    if gate not in (0, 1):
+        raise ValueError('invalid Chrono Field gate')
+    clocks = (Clock('cf', values['cf.period'], values['cf.duration'], first_due, True),) if gate else ()
+    return trace_clocks(clocks, horizon, packages, values['gcomp.reduction']).get('cf')
 
 
 def overlap_seconds(a,b):

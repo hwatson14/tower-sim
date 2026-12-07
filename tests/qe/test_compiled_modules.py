@@ -10,6 +10,7 @@ from qe.compiled_module_account import (
 )
 from qe.compiled_composition import slot, vault, ws
 from qe.compiled_level_model import compile_account, effect, level, lab, uw
+from qe.compiled_timing import CHRONO_FIELD_REPLAY_OUTPUTS, PackageEvent, trace_chrono_field
 
 ROOT=Path(__file__).resolve().parents[2]
 STAMP='2026-12-07T00:00:00Z'
@@ -145,6 +146,42 @@ def test_tournament_chain_lightning_replays_locked_assist_across_execution_modes
             result['tower.damage'] * (898 + raw * .35) * result['module.core.main_factor'] * 2,
         )
     assert compiled.calculate({'cl.enabled': 0})['cl.damage_per_hit'] == 0
+
+
+def test_tournament_chrono_field_replays_slow_cap_and_package_timing(engine, tables):
+    state = equipped(tables, 'Core', 'primary', 'Dimension Core', 'Ancestral', 201)
+    state |= equipped(tables, 'Core', 'assist', 'Om Chip', 'Ancestral', 171)
+    state |= roll(tables, 'Core', 'primary', 3, 'Chrono Field - Cooldown', -10)
+    state |= roll(tables, 'Core', 'primary', 4, 'Chrono Field - Speed Reduction', 15)
+    state |= roll(tables, 'Core', 'assist', 2, 'Chrono Field - Speed Reduction', 15)
+    state |= roll(tables, 'Core', 'assist', 5, 'Chrono Field - Duration', 10)
+    state |= roll(tables, 'Core', 'assist', 6, 'Chrono Field - Cooldown', -10)
+    state |= {
+        level(uw('Chrono Field', 'Duration')): 15,
+        level(uw('Chrono Field', 'Cooldown')): 12,
+        level(uw('Chrono Field', 'Slow %')): 10,
+        level(lab('Chrono Field Duration')): 30,
+        level(lab('Chrono Field Damage Reduction')): 1,
+        level(lab('Chrono Field Reduction %')): 30,
+        level(slot('Core', 'substatEfficiency')): 34,
+        level(lab('Assist Module Substats - Core')): 1,
+        'cf.enabled': 1,
+    }
+    compiled = session(engine, CHRONO_FIELD_REPLAY_OUTPUTS, state)
+    values = compiled.calculate()
+    assert (values['cf.duration'], values['cf.period'], values['cf.dr_pct']) == pytest.approx((53.5, 46.5, 25))
+    assert (values['cf.slow_uncapped_pct'], values['cf.slow_pct']) == pytest.approx((90.25, 90))
+    efficiency = level(slot('Core', 'substatEfficiency'))
+    assert compiled.calculate({efficiency: 29})['cf.slow_pct'] == pytest.approx(89.5)
+    np.testing.assert_allclose(compiled.batch({efficiency: [29, 34, 36]})['cf.slow_pct'], [89.5, 90, 90])
+
+    packages = [PackageEvent(t) for t in range(35, 300, 35)] + [PackageEvent(2, 'ally')]
+    natural = trace_chrono_field(values, 46.5, 300, packages)
+    shortened = trace_chrono_field(values | {'gcomp.reduction': 10}, 46.5, 300, packages)
+    np.testing.assert_array_equal(natural.windows, [[46.5, 300]])
+    np.testing.assert_array_equal(shortened.windows, [[36.5, 300]])
+    assert (natural.active_seconds, shortened.active_seconds) == (253.5, 263.5)
+    assert trace_chrono_field(compiled.calculate({'cf.enabled': 0}), 46.5, 300, packages) is None
 
 
 def test_module_batch_parity(engine,tables):
