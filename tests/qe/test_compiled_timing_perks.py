@@ -6,7 +6,7 @@ from qe.compiled_catalog import Catalog
 from qe.compiled_modules import ModuleTables
 from qe.compiled_run_mechanics import perk
 from qe.compiled_timing import (Clock,PackageEvent,trace_clocks,overlap_seconds,time_weighted_multiplier,
-    sample_packages,periodic_active_seconds,trace_from_values,build_timing_model,TIMING_OUTPUTS)
+    sample_packages,periodic_active_seconds,trace_from_values,trace_shared_cooldowns,build_timing_model,TIMING_OUTPUTS)
 from qe.compiled_level_model import level,lab,uw
 from qe.compiled_composition import slot,ws
 
@@ -208,6 +208,26 @@ def test_mvn_and_perk_clock_integration(model):
     assert r['bh'].active_seconds==v['timing.bh.no_package_active_seconds']==84
     with pytest.raises(ValueError):trace_from_values(v,{'gt':80,'bh':81},200,())
     assert s.calculate({'run.perks_allowed':0})['bh.duration']==32
+
+
+def test_shared_cooldowns_include_death_wave_casts_and_check_mvn_phase():
+    values = {'gt.enabled': 1, 'bh.enabled': 1, 'cf.enabled': 1, 'dw.enabled': 1,
+              'gt.duration': 49, 'bh.duration': 33.4, 'cf.duration': 53.5,
+              'gt.period': 103.8, 'bh.period': 50, 'cf.period': 60, 'dw.period': 87,
+              'mvn.period': 70, 'gcomp.reduction': 0}
+    phases = {'gt': 70, 'bh': 70, 'dw': 70, 'cf': 60}
+    traces = trace_shared_cooldowns(values, phases, 600, ())
+    expected = list(range(70, 600, 70))
+    for name in ('gt', 'bh', 'dw'):
+        np.testing.assert_array_equal(traces[name].casts, expected)
+    assert traces['dw'].active_seconds == 0
+    assert overlap_seconds(traces['gt'], traces['bh']) == pytest.approx(267.2)
+    np.testing.assert_array_equal(traces['cf'].casts, list(range(60, 600, 60)))
+    with pytest.raises(ValueError, match='shared first due'):
+        trace_shared_cooldowns(values, phases | {'dw': 71}, 600, ())
+    separate = trace_shared_cooldowns(values | {'mvn.period': 0}, phases | {'dw': 87}, 180, ())
+    np.testing.assert_array_equal(separate['dw'].casts, [87, 174])
+    assert 'dw' not in trace_shared_cooldowns(values | {'dw.enabled': 0}, phases, 600, ())
 
 
 def test_perk_bracket_intervals_and_no_retroactive_first_offer(model):

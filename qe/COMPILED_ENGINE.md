@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–12
+# Compiled mechanics engine: isolated rebuild, tranches 1–13
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -298,6 +298,14 @@ Run `python -m app.tools.replay_compiled_chrono_field private-capture.json --ena
 Rend's cycle summary confirmed `17+` as Legend and `23+` as Mythic. The new replay executed both routes. At the same supplied Legend enemy wave 1200, the SDK testing model is 2.032× the actual-league model HP and 1.152× its attack. These compare SDK contexts. The available Rend history had no matched enemy HP, enemy attack or effective level-skip wave observations. Cycle-specific battle-condition draws were also absent for the selected records. Actual-game curve validation remains open.
 
 Run `python -m app.tools.replay_compiled_tournament_enemy private-run.json --health-wave 1200 --attack-wave 1200` with a Rend run record and known effective enemy waves. Use `--observations` for comparable base readings when available. All 79 focused tests passed locally at this stage, including context rejection and display-resolution comparisons.
+
+## Tranche 13: shared Golden Tower, Black Hole and Death Wave clocks
+
+The cooldown replay now consumes all four compiled weapon clocks before perks. Supply each activation gate, the BH and CF ownership gates, and the initial due times. When MVN is equipped, enabled GT, BH and DW require a common phase. CF retains its own clock. Death Wave contributes cast events, with its pulse geometry and effective damage left to the combat layer.
+
+Two presets from one Rend capture were replayed over 600 s with zero package reduction and initial phases set to one effective period. The tournament preset used GT 120 s, BH 50 s and DW 100 s, producing 104 s of GT/BH overlap. The farming preset joined those three weapons at 70 s via MVN, producing eight shared casts and 267.2 s of GT/BH overlap. The independent Rend simulator used the same cooldowns, including the 70 s MVN period. It reported 105 s and 272 s of overlap. Its report samples one-second active windows, which can alter the apparent duration of each fractional window. Observed game phases, package banking, Death Wave pulses and cast-count validation remain open.
+
+The existing Chrono Field replay also accepts `--shared-phase phase.json`. Supply `enabled` for GT/BH/DW, `available` for BH/CF and `first_due` for GT/BH/DW, using lower-case clock names. The capture must include the full four-UW batch plus the GT duration, Unlock Perks, CF and Core assist Substats labs. The focused suite reached 80 passing tests locally.
 
 ## Remaining work to finish the mechanics engine
 

@@ -3,13 +3,13 @@
 Exact for the declared continuous carry-clock/window model and supplied event
 trace. Not a game tick emulator, a spatial kill model, or a queue simulator.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from types import MappingProxyType
 import numpy as np
 from .compiled_engine import Engine, Input, Rule
 from .compiled_level_model import compile_account, effect, uw
-from .compiled_run_mechanics import build_run_model
+from .compiled_run_mechanics import build_run_model, perk
 from .compiled_mechanics import where, maximum
 
 SOURCE = 'Rend 1.8.4 MVN/GComp descriptions; TowerLoop v29.1.3; explicit continuous carry-clock model'
@@ -21,6 +21,7 @@ CHRONO_FIELD_REPLAY_OUTPUTS = (
     'cf.enabled', 'cf.duration', 'cf.period', 'cf.slow_uncapped_pct', 'cf.slow_pct', 'cf.dr_pct',
     'gcomp.reduction',
 )
+SHARED_UW_OUTPUTS = tuple(dict.fromkeys((*TIMING_OUTPUTS, *CHRONO_FIELD_REPLAY_OUTPUTS, 'dw.enabled', 'dw.period')))
 
 
 def _finite(value,name,low=0.,strict=False):
@@ -187,6 +188,30 @@ def trace_chrono_field(values, first_due, horizon, packages):
     return trace_clocks(clocks, horizon, packages, values['gcomp.reduction']).get('cf')
 
 
+def compile_no_perk_cooldowns(engine, snapshot, *, enabled, available):
+    """Compile all four weapon clocks for an explicitly unperked scenario."""
+    weapons = ('gt', 'bh', 'cf', 'dw')
+    if set(enabled) != set(weapons) or set(available) != {'bh', 'cf'}:
+        raise ValueError('explicit GT, BH, CF and DW activation and BH/CF availability are required')
+    if any(type(value) is not bool for value in (*enabled.values(), *available.values())):
+        raise ValueError('weapon states must be boolean')
+    if any(enabled[name] and not available[name] for name in available):
+        raise ValueError('an unavailable weapon cannot be enabled')
+
+    levels = dict(snapshot.levels)
+    for pick in (26, 27):
+        track = perk(pick)
+        if levels.get(track, 0) != 0:
+            raise ValueError('no-perk cooldown replay cannot consume existing UW perk picks')
+        levels[track] = 0
+    modifiers = {name + '.enabled': int(enabled[name]) for name in weapons}
+    modifiers.update({f'run.uw.{name}.available': int(value) for name, value in available.items()})
+    modifiers.update({name + '.period.other_additive': 0 for name in weapons})
+    modifiers.update({name + '.duration.other_additive': 0 for name in ('gt', 'bh', 'cf')})
+    modifiers.update({'run.perks_allowed': 0, 'cf.slow_uncapped_pct.other_additive': 0})
+    return compile_account(engine, replace(snapshot, levels=levels), SHARED_UW_OUTPUTS, modifiers=modifiers)
+
+
 def overlap_seconds(a,b):
     """Intersection of two unions of active windows."""
     if a.horizon!=b.horizon:raise ValueError('trace horizons differ')
@@ -252,6 +277,22 @@ def trace_from_values(values,first_due,horizon,packages,*,additional_clocks=()):
         members=[c for c in clocks if c.name in ('gt','bh')]
         if len(members)>1 and members[0].first_due!=members[1].first_due:raise ValueError('MVN members need a shared first due')
     return trace_clocks([*clocks,*additional_clocks],horizon,packages,values['gcomp.reduction'])
+
+
+def trace_shared_cooldowns(values, first_due, horizon, packages):
+    """Add Death Wave cast events to the compiled GT/BH/CF active windows."""
+    if values['dw.enabled'] not in (0, 1):
+        raise ValueError('invalid Death Wave gate')
+    additional = ()
+    if values['dw.enabled']:
+        if 'dw' not in first_due:
+            raise ValueError('missing first due for dw')
+        mvn = _finite(values['mvn.period'], 'MVN period')
+        if mvn > 0 and any(values[name + '.enabled'] and name in first_due and first_due[name] != first_due['dw']
+                           for name in ('gt', 'bh')):
+            raise ValueError('MVN members need a shared first due')
+        additional = (Clock('dw', mvn if mvn > 0 else values['dw.period'], 0, first_due['dw'], True),)
+    return trace_from_values(values, first_due, horizon, packages, additional_clocks=additional)
 
 
 def build_timing_model(catalog,tables):
