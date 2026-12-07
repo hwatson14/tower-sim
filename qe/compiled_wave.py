@@ -43,6 +43,10 @@ def _scalar_or_array(a):
 
 
 def _ints(a,lo,hi,name):
+    if isinstance(a,(int,float,np.integer,np.floating)) and not isinstance(a,(bool,np.bool_)):
+        if not math.isfinite(a) or a<lo or a>hi or a!=math.floor(a):
+            raise ValueError(f'invalid {name}')
+        return int(a)
     a=np.asarray(a)
     if a.dtype.kind not in 'iuf' or not np.all(np.isfinite(a)) or np.any(a<lo) or np.any(a>hi) or np.any(a!=np.floor(a)):
         raise ValueError(f'invalid {name}')
@@ -50,6 +54,10 @@ def _ints(a,lo,hi,name):
 
 
 def _rates(pct):
+    if isinstance(pct,(int,float,np.integer,np.floating)):
+        if not math.isfinite(pct) or pct<0 or pct>100:
+            raise ValueError('invalid level skip percentage')
+        return round(float(pct)*(SKIP_SCALE/100))
     a=np.asarray(pct,dtype=float)
     if not np.all(np.isfinite(a)) or np.any(a<0) or np.any(a>100):
         raise ValueError('invalid level skip percentage')
@@ -170,6 +178,15 @@ class EnemyCurves:
         t=_ints(column,0,len(self.columns)-1,'enemy column')
         w=_ints(wave,int(self.waves[0]),int(self.waves[-1]),'enemy wave')
         m=_ints(interpolate,0,1,'interpolation policy')
+        if isinstance(t,int) and isinstance(w,int) and isinstance(m,int):
+            upper=int(self.waves.searchsorted(w,side='left'))
+            exact=self.waves[upper]==w
+            if not exact and m==0:raise ValueError('wave not a retained table anchor; explicit interpolation required')
+            lower=upper if exact else upper-1
+            lo,hi=float(values[lower,t]),float(values[upper,t])
+            if not math.isfinite(lo) or not math.isfinite(hi):raise ValueError('nonfinite enemy anchor; no extrapolation')
+            if exact:return lo
+            return lo+(hi-lo)*((w-int(self.waves[lower]))/int(self.waves[upper]-self.waves[lower]))
         t,w,m=np.broadcast_arrays(t,w,m)
         upper=np.searchsorted(self.waves,w,side='left')
         exact=self.waves[upper]==w
