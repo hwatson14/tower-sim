@@ -20,6 +20,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from qe.compiled_catalog import Catalog
+          from qe.compiled_complete_catalog import load_complete_rend_catalog
           from qe.compiled_modules import ModuleTables
           from qe.compiled_wave import EnemyCurves
           from qe.compiled_combat import build_combat_model
@@ -31,9 +32,13 @@ jobs:
           t=ModuleTables.load('kb/modules/tables/compiled-module-mechanics-v1.8.4.json')
           e=build_combat_model(c,t,EnemyCurves.load('kb/enemies/tables'))
           print('catalog tracks',len(c.tracks),'registered rules',len(e.rules))
+          full=load_complete_rend_catalog(d)
+          assert sum(len(t.rows) for t in full.tracks.values())==58960
+          complete=build_combat_model(full,t,EnemyCurves.load('kb/enemies/tables'))
+          print('complete active tracks',sum(not t.pricing_retired for t in full.tracks.values()),'complete model rules',len(complete.rules))
           PY
       - name: Run focused engine tests on complete data
-        run: python -m pytest -q tests/qe/test_compiled_engine.py tests/qe/test_compiled_catalog.py tests/qe/test_compiled_composition.py tests/qe/test_compiled_modules.py tests/qe/test_compiled_timing_perks.py tests/qe/test_compiled_wave_combat.py
+        run: python -m pytest -q tests/qe/test_compiled_engine.py tests/qe/test_compiled_catalog.py tests/qe/test_compiled_composition.py tests/qe/test_compiled_modules.py tests/qe/test_compiled_timing_perks.py tests/qe/test_compiled_wave_combat.py tests/qe/test_compiled_complete_catalog.py
       - name: Benchmark distinct candidate states
         run: python -m app.tools.benchmark_compiled_modules
       - name: Benchmark perk and actual event traces
