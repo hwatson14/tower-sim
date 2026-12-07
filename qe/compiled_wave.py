@@ -262,12 +262,14 @@ def build_wave_model(catalog,module_tables,enemy_curves):
         add('wave.'+kind+'_gained',deps,lambda n,p,c:skip_transition(n,p,c)[0],'count')
         add('wave.'+kind+'_carry_ticks',deps,lambda n,p,c:skip_transition(n,p,c)[1],'ticks')
         add('wave.'+kind,['wave.start.'+kind,'wave.'+kind+'_gained'],lambda a,b:a+b,'wave')
+    curve_source=getattr(enemy_curves,'source',TABLE_SOURCE)
+    curve_status=getattr(enemy_curves,'status','historical_anchor_or_explicit_interpolation')
     col=primitive('enemy.column_id','id',high=len(enemy_curves.columns)-1,integer=True)
     mode=primitive('enemy.interpolate','bool',high=1,integer=True)
-    add('enemy.base_health',[col,'wave.health',mode],lambda c,w,m:enemy_curves.lookup('health',c,w,m),'hp',TABLE_SOURCE,'historical_anchor_or_explicit_interpolation')
-    add('enemy.base_attack',[col,'wave.attack',mode],lambda c,w,m:enemy_curves.lookup('attack',c,w,m),'damage',TABLE_SOURCE,'historical_anchor_or_explicit_interpolation')
+    add('enemy.base_health',[col,'wave.health',mode],lambda c,w,m:enemy_curves.lookup('health',c,w,m),'hp',curve_source,curve_status)
+    add('enemy.base_attack',[col,'wave.attack',mode],lambda c,w,m:enemy_curves.lookup('attack',c,w,m),'damage',curve_source,curve_status)
     # Smite's wave-level source is explicitly separate from target maximum HP.
-    add('enemy.wave_hp',['enemy.base_health'],lambda h:h,'hp',TABLE_SOURCE+'; base wave HP interpretation','conditional_model')
+    add('enemy.wave_hp',['enemy.base_health'],lambda h:h,'hp',curve_source+'; base wave HP interpretation','conditional_model')
     typ=primitive('enemy.type_id','id',high=len(TYPES)-1,integer=True)
     def select(i,*values):
         # Stack only broadcasted operands, preserving scalar/batch parity.
