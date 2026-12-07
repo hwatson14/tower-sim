@@ -65,7 +65,8 @@ def test_curve_rend_rounded_anchors(tables):
              ('Core','Ancestral 3 Star',201,23.73),('Core','Ancestral 3 Star',171,15.33)]
     for r,rarity,l,expected in anchors:assert tables.main(r,rarity,l)==pytest.approx(expected,abs=.011)
     with pytest.raises(ValueError):tables.main('Armor','Ancestral',-1)
-    assert tables.legacy_roll('Armor','Thorn Damage','Ancestral')[1]==10
+    assert tables.roll_id('Armor', 'Thorn Damage') == tables.roll_id('Armor', 'Thorns Damage')
+    assert tables.legacy_rolls['Armor', 'Thorns Damage', 'Ancestral'] == 10
 
 
 def test_operating_slot_unlock_and_assist_scaling(engine,tables):

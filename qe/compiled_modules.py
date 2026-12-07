@@ -102,9 +102,6 @@ class ModuleTables:
     def rarity_id(self,name):return self.rarity_ids[_rarity_name(name)]
     def module_id(self,role,name):return self.modules[role].index(name)
     def roll_id(self,role,name):return self.roll_names[role].index(ALIASES.get(name,name))
-    def legacy_roll(self,role,name,rarity):
-        name=ALIASES.get(name,name)
-        return self.roll_id(role,name),self.legacy_rolls[role,name,rarity]
     def main(self,role,rarity,operating_level):
         if isinstance(operating_level,bool) or not isinstance(operating_level,(int,np.integer)) or not 1<=operating_level<=300:
             raise ValueError('operating level outside curve')

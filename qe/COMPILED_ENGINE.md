@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–13
+# Compiled mechanics engine: isolated rebuild, tranches 1–14
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -307,6 +307,14 @@ Two presets from one Rend capture were replayed over 600 s with zero package red
 
 The existing Chrono Field replay also accepts `--shared-phase phase.json`. Supply `enabled` for GT/BH/DW, `available` for BH/CF and `first_due` for GT/BH/DW, using lower-case clock names. The capture must include the full four-UW batch plus the GT duration, Unlock Perks, CF and Core assist Substats labs. The focused suite reached 80 passing tests locally.
 
+## Tranche 14: draft architecture checks
+
+The QE guard now lists the exact compiled-draft files alongside the existing live inventory. The test still rejects any unlisted direct file. A redundant historical roll lookup was removed. The retained data lookup and roll alias remain covered directly. The branch smoke workflow runs the inventory and compatibility guards alongside the focused mechanic tests.
+
+The local focused run passed 80 mechanic tests and three architecture tests. The full suite had 578 passed, 227 failed and 23 errors. All 250 unsuccessful test IDs match the tested `main` baseline exactly. That baseline still includes the legacy IDS fixture and pipeline failures.
+
+The next saved-build composition checks need evidence for active values. The current Rend save has zero levels across all four Primary Module Bonus labs. Rend publishes the ladder values but does not establish the stacking formula from those zero-level observations. The saved Attack Speed comparison also lacks an active roll contribution. Positive Primary Module Bonus and active Attack Speed roll paths remain guarded.
+
 ## Remaining work to finish the mechanics engine
 
 Use this order for dependent work. Run evidence collection and legacy regression diagnosis alongside it. Keep release authority and source decisions in their existing homes.
@@ -321,5 +329,5 @@ Use this order for dependent work. Run evidence collection and legacy regression
 | 6 | **Wave and run progression.** Join ELS, skipped waves, spawn schedules, perks, eligible upgrades, free upgrades, time and battle-condition transitions. Cover campaign, tournament and Dissonance paths within their rules. | Match recorded early/mid/late state snapshots and boundary transitions. Reproduce seeded stochastic traces and report assumptions where the game trace is unavailable. |
 | 7 | **Costs and economy mechanics.** Close unlocks, discounts, exact upgrade and research costs, currency changes, kill-linked rewards, coin/cell bonuses and sync-dependent income. | Match independently recorded purchase/time deltas and measured cumulative resources for comparable runs. Keep rates derived from measured histories distinguishable from modeled rates. |
 | 8 | **Coverage, validation and speed.** Track each mechanic and runtime consumer by game version, source, status and uncovered conditions. Freeze a held-out validation set. Benchmark cold load, incremental scalar, full scalar, distinct batches and event/run execution on representative builds. | Every in-scope mechanic has a known owner, executable rule or explicit gap, and a named check. Arithmetic paths agree across incremental/full/batch. Game accuracy and runtime targets are declared before acceptance on the same hardware and workload. |
-| 9 | **Regression and cutover.** Repair the two branch architecture checks and diagnose the inherited IDS and legacy failures. Prove legacy behavior that must be preserved, migrate callers through a stable calculation API, and prepare cutover as a separate approval decision. | A named supported regression suite passes, intentional differences are documented against independent evidence, and the user approves release. |
+| 9 | **Regression and cutover.** Diagnose the inherited IDS and legacy failures. Prove legacy behavior that must be preserved, migrate callers through a stable calculation API, and prepare cutover as a separate approval decision. | A named supported regression suite passes, intentional differences are documented against independent evidence, and the user approves release. |
 | 10 | **Downstream features.** Build run prediction, upgrade comparisons, optimisation and UI against the accepted mechanics API. | Each feature has its own validation and performance gates. Recommendations trace back to versioned mechanics and scenario assumptions. |
