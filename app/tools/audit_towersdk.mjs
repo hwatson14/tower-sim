@@ -122,7 +122,7 @@ function compare(entry,track,t){
         else{mismatches++;firstMismatch??={level:r.level,rend:r[field],sdk:value};}
       }else{
         const comparand=field==='cost'?candidate?.comparisonCost:(value==null?null:Number(value));
-        if(value!=null&&isPriceString(String(value))&&BigInt(value)===BigInt(r[field]))matches++;
+        if(value!=null&&isPriceString(String(value))&&isPriceString(String(r[field]))&&BigInt(value)===BigInt(r[field]))matches++;
         else if(comparand!=null&&displayNear(comparand,Number(r[field])))displayMatches++;
         else if(comparand==null)unavailable++;
         else {mismatches++;firstMismatch??={level:r.level,rend:r[field],sdk:value??comparand};}
@@ -192,6 +192,39 @@ for(let i=0;i<tiers.length;i++){
   };
   enemy.push({name,tier,health:summarize(stats.health),attack:summarize(stats.attack)});
 }
+const profile={schema_version:1,sdk_version:PIN,source_commit:SOURCE_COMMIT,max_wave:100000,
+  tier_pressure:m.CAMPAIGN_TIER_PRESSURE,damage_attenuation:m.DAMAGE_TIER_ATTENUATION,
+  health:m.REGRESSION_HP_PROFILE,damage:m.REGRESSION_DAMAGE_PROFILE,league_tiers:d.TOURNAMENT_LEAGUE_TIER_BASES};
+if(profile.tier_pressure.length!==25||profile.damage_attenuation.length!==25)throw Error('SDK profile tier coverage changed');
+console.log('SDK_WAVE_PROFILE '+JSON.stringify(profile));
+const waveFixtures=[];
+for(let tier=1;tier<=24;tier++)for(const wave of [1,2,5,9,10,19,20,29,30,59,60,99,100,101,139,182,241,332,499,500,999,1000,1023,1024,2500,5000,10000,30000,100000]){
+  for(const context of ['campaign','league','testing']){
+    const input={tier,wave,tournament:context!=='campaign',isTestingTournamentConditions:context==='testing'};
+    const hp=m.computeWaveBaseHealthRaw(input),attack=m.computeWaveBaseDamage(input);
+    waveFixtures.push({tier,wave,context,hp:Number.isFinite(hp)?hp:null,attack:Number.isFinite(attack)?attack:null});
+  }
+}
+const tournamentContexts=[];
+for(const name of tiers.filter(n=>!/^Tier /.test(n))){
+  const tier=d.TOURNAMENT_LEAGUE_TIER_BASES[name];if(!tier)continue;
+  const j=tiers.indexOf(name);
+  for(const context of ['league','testing']){
+    const stats={health:[],attack:[]};
+    for(const [stat,table] of [['health',health],['attack',attack]])for(const row of table.rows){
+      const wave=Number(row[0]),actual=Number(row[j+1]);
+      if(!Number.isFinite(actual)||actual<=0)continue;
+      const opts={tier,wave,tournament:true,isTestingTournamentConditions:context==='testing'};
+      const value=stat==='health'?m.computeWaveBaseHealthRaw(opts):m.computeWaveBaseDamage(opts);
+      if(Number.isFinite(value)&&value>0)stats[stat].push(Math.abs(value/actual-1));
+    }
+    tournamentContexts.push({name,context,health:stats.health.length,attack:stats.attack.length,
+      healthWithin5:stats.health.filter(x=>x<=.05).length,attackWithin5:stats.attack.filter(x=>x<=.05).length,
+      medianHealth:stats.health.sort((a,b)=>a-b)[Math.floor(stats.health.length/2)],
+      medianAttack:stats.attack.sort((a,b)=>a-b)[Math.floor(stats.attack.length/2)]});
+  }
+}
+console.log('SDK_TOURNAMENT_CONTEXTS '+JSON.stringify(tournamentContexts));
 const newTierProbes=[22,23,24].map(tier=>({tier,wave:1000,hp:m.computeWaveBaseHealthRaw({tier,wave:1000,tournament:false}),attack:m.computeWaveBaseDamage({tier,wave:1000,tournament:false})}));
 const mythicTier=d.TOURNAMENT_LEAGUE_TIER_BASES.Mythic;
 const mythic={tier:mythicTier,wave:500,hp:m.computeWaveBaseHealthRaw({tier:mythicTier,wave:500,tournament:true,isTestingTournamentConditions:false}),attack:m.computeWaveBaseDamage({tier:mythicTier,wave:500,tournament:true,isTestingTournamentConditions:false})};
@@ -201,6 +234,8 @@ const report={schema_version:1,sdk:{package:manifest.name,version:PIN,sourceComm
 const overlay={schema_version:1,source:report.sdk,rend:report.rend,entries:fills};
 fs.writeFileSync(path.join(out,'sdk-audit.json'),JSON.stringify(report,null,2)+'\n');
 fs.writeFileSync(path.join(out,'sdk-overlay.json'),JSON.stringify(overlay,null,2)+'\n');
+fs.writeFileSync(path.join(out,'sdk-wave-profile.json'),JSON.stringify(profile,null,2)+'\n');
+fs.writeFileSync(path.join(out,'sdk-wave-fixtures.json'),JSON.stringify(waveFixtures)+'\n');
 const sum=(a,k)=>a.reduce((n,r)=>n+(r[k]??0),0);
 console.log('SDK_AUDIT_SUMMARY '+JSON.stringify({version:PIN,tracksCompared:audit.length,sparse:sparse.length,missingRows:sum(sparse,'missingRows'),
   conditionalFillRows:sum(sparse,'newRows'),completeFillRows:sum(sparse,'completeRows'),fullyClosed:sparse.filter(x=>x.completeRows===x.missingRows).length,
