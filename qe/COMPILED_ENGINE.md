@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–11
+# Compiled mechanics engine: isolated rebuild, tranches 1–12
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -290,6 +290,14 @@ The compiled stat graph now composes the Chrono Field slow ladder and effective 
 In a 300 s timeline with a first due time of 46.5 s, the saved setup covers 253.5 s continuously from its first cast. Eight supplied regular package events every 35 s, with a hypothetical 10 s reduction, move the start to 36.5 s for 263.5 s of coverage. The separate Rend sampled model with the same clock and deterministic package inputs returns starts of 46 s and 36 s, and 254 s and 264 s of coverage. Both models have continuous coverage after first activation. This checks modeled coverage within half a second and leaves actual cast timestamps, package banking, shared live clock phases and tick/queue behavior open.
 
 Run `python -m app.tools.replay_compiled_chrono_field private-capture.json --enabled yes --first-due 46.5 --horizon 300` with the private `bind_rend_build` arguments and the Chrono Field and Core lab batches. Add the package timestamps and a reduction override to reproduce a controlled comparison. All 77 focused tests passed locally, including slow-cap crossing and both coverage cases.
+
+## Tranche 12: Rend actual-league base enemy replay
+
+`SDKEnemyCurves.replay_rend_tournament` now accepts a saved Rend run and binds its tier label to the pinned actual-league provider. It requires separate effective enemy health and attack waves supplied by the caller. It checks their bounds against the display wave and rejects testing context, unknown tiers and contradictory league labels. Optional comparable base observations are checked at half the supplied display resolution. The replay's outputs precede enemy-type, battle-condition and other scenario modifiers.
+
+Rend's cycle summary confirmed `17+` as Legend and `23+` as Mythic. The new replay executed both routes. At the same supplied Legend enemy wave 1200, the SDK testing model is 2.032× the actual-league model HP and 1.152× its attack. These compare SDK contexts. The available Rend history had no matched enemy HP, enemy attack or effective level-skip wave observations. Cycle-specific battle-condition draws were also absent for the selected records. Actual-game curve validation remains open.
+
+Run `python -m app.tools.replay_compiled_tournament_enemy private-run.json --health-wave 1200 --attack-wave 1200` with a Rend run record and known effective enemy waves. Use `--observations` for comparable base readings when available. All 79 focused tests passed locally at this stage, including context rejection and display-resolution comparisons.
 
 ## Remaining work to finish the mechanics engine
 

@@ -9,7 +9,9 @@ This is a port of the SDK model, not independent gameplay certification.
 League and tournament-testing contexts must never be silently interchanged.
 """
 import json
+import math
 from pathlib import Path
+from types import MappingProxyType
 import numpy as np
 from .compiled_wave import _ints
 
@@ -120,6 +122,8 @@ class SDKEnemyCurves:
         self.max_wave=int(_ints(max_wave,1,formula.max_wave,'SDK curve horizon'))
         if tournament_context not in (None,'league','testing'):raise ValueError('explicit tournament context required')
         self.tournament_context=tournament_context
+        self.leagues_by_rend_tier = MappingProxyType({f'{tier}+': name for name, tier in formula.league_tiers.items()})
+        self.source_max_wave = formula.max_wave
         self.columns=tuple([f'Tier {n}' for n in range(1,25)]+(list(formula.league_tiers) if tournament_context else []))
         self.source=SDK_SOURCE+f'; tournament context {tournament_context or "excluded"}; max wave {self.max_wave}'
         self.status='sdk_model_parity_not_game_certified'
@@ -148,3 +152,51 @@ class SDKEnemyCurves:
         v=self.values[stat][c,np.asarray(w)-1]
         if np.any(~np.isfinite(v)|(v<=0)):raise ValueError('unsupported SDK value')
         return v
+
+    def replay_rend_tournament(self, run, *, health_wave, attack_wave, observations=None):
+        """Evaluate base stats for a Rend league run at explicitly supplied enemy waves.
+
+        Optional observations are base-wave values at those exact waves. They
+        need their displayed resolution, before any scenario or enemy modifiers.
+        """
+        if self.tournament_context != 'league':
+            raise ValueError('Rend tournament replay requires an actual-league provider')
+        if not isinstance(run, dict) or run.get('runType') != 'tournament':
+            raise ValueError('expected a recorded Rend tournament run')
+        tier = run.get('tier')
+        league = self.leagues_by_rend_tier.get(tier) if isinstance(tier, str) else None
+        if league is None or run.get('league', league) != league:
+            raise ValueError('Rend tournament tier does not identify the stated league')
+        display = run.get('wave')
+        if isinstance(display, str) and display.isascii() and display.isdecimal():
+            display = int(display)
+        display = _scalar_wave(display, self.source_max_wave, 'recorded display wave')
+        bound = min(display, self.max_wave)
+        waves = {
+            'health': _scalar_wave(health_wave, bound, 'enemy health wave'),
+            'attack': _scalar_wave(attack_wave, bound, 'enemy attack wave'),
+        }
+        column = self.column_id(league)
+        base = {stat: self.lookup(stat, column, wave, 0) for stat, wave in waves.items()}
+        comparisons = {}
+        if observations is not None:
+            if not isinstance(observations, dict) or not observations.keys() <= base.keys():
+                raise ValueError('expected base health or attack observations')
+            for stat, observed in observations.items():
+                if not isinstance(observed, dict) or not {'displayed', 'resolution'} <= observed.keys():
+                    raise ValueError('each observation requires a displayed value and resolution')
+                displayed, resolution = observed['displayed'], observed['resolution']
+                if any(type(x) not in (int, float) or not math.isfinite(x) or x <= 0 for x in (displayed, resolution)):
+                    raise ValueError('displayed value and resolution must be positive and finite')
+                error = base[stat] - displayed
+                comparisons[stat] = {'displayed': displayed, 'resolution': resolution, 'error': error,
+                                     'matches_display_precision': abs(error) <= resolution / 2}
+        return {'league': league, 'rend_tier': tier, 'recorded_display_wave': display,
+                'enemy_waves': waves, 'base_stats': base, 'observations': comparisons}
+
+
+def _scalar_wave(number, bound, name):
+    value = _ints(number, 1, bound, name)
+    if not isinstance(value, int):
+        raise ValueError(f'expected a scalar {name}')
+    return value

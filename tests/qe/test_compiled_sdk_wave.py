@@ -68,3 +68,38 @@ def test_complete_catalog_sdk_provider_graph(formula):
         f=s.calculate_full(delta)
         assert s.calculate(delta)==f
         for k,v in f.items():assert b[k][i]==pytest.approx(v)
+
+
+def test_rend_replay_pins_actual_league_and_requires_effective_waves(formula):
+    curves = SDKEnemyCurves(formula, max_wave=600, tournament_context='league')
+    run = {'runType': 'tournament', 'tier': '23+', 'wave': '550', 'league': 'Mythic'}
+    result = curves.replay_rend_tournament(run, health_wave=500, attack_wave=499)
+    assert result['league'] == 'Mythic'
+    assert result['recorded_display_wave'] == 550
+    assert result['enemy_waves'] == {'health': 500, 'attack': 499}
+    assert result['base_stats']['health'] == pytest.approx(1.1646370910658628e48)
+    assert result['base_stats']['attack'] == pytest.approx(formula.raw_values('attack', 23, 499, 'league'))
+    assert result['observations'] == {}
+
+    with pytest.raises(ValueError, match='actual-league'):
+        SDKEnemyCurves(formula, max_wave=600, tournament_context='testing').replay_rend_tournament(
+            run, health_wave=500, attack_wave=500,
+        )
+    with pytest.raises(ValueError, match='stated league'):
+        curves.replay_rend_tournament(run | {'league': 'Legend'}, health_wave=500, attack_wave=500)
+    with pytest.raises(ValueError, match='recorded Rend tournament run'):
+        curves.replay_rend_tournament(run | {'runType': 'farming'}, health_wave=500, attack_wave=500)
+    with pytest.raises(ValueError, match='health wave'):
+        curves.replay_rend_tournament(run, health_wave=551, attack_wave=500)
+
+
+def test_rend_replay_compares_only_supplied_observations_at_display_precision(formula):
+    curves = SDKEnemyCurves(formula, max_wave=500, tournament_context='league')
+    run = {'runType': 'tournament', 'tier': '23+', 'wave': '500'}
+    observations = {'health': {'displayed': 1.16e48, 'resolution': 1e46},
+                    'attack': {'displayed': 8.12e30, 'resolution': 1e28}}
+    result = curves.replay_rend_tournament(run, health_wave=500, attack_wave=500, observations=observations)
+    assert all(check['matches_display_precision'] for check in result['observations'].values())
+    observations['health']['displayed'] = 1.15e48
+    result = curves.replay_rend_tournament(run, health_wave=500, attack_wave=500, observations=observations)
+    assert not result['observations']['health']['matches_display_precision']
