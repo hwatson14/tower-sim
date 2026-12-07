@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–5
+# Compiled mechanics engine: isolated rebuild, tranches 1–6
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -185,3 +185,34 @@ python -m app.tools.benchmark_compiled_timing
 ### Next
 
 Retain the exact conditional timing kernel; complete wave and enemy state transitions, package and wave-skip opportunity generation, combat/damage and survivability mechanics, remaining unique-effect and mastery consumers, and full account snapshot ingestion. Resolve actual activation order, tick/queue semantics, perk acquisition changes during traces, and the 75 sparse catalog ranges before full-game certification. No production cutover, UI, optimiser, or claimed complete-run prediction.
+
+
+## Tranche 6: enemy scaling, wave progression and isolated combat (2026-12-07)
+
+### Implemented
+
+- `qe/compiled_wave.py`: independent display, enemy attack and enemy health waves; deterministic fixed-point EALS/EHLS carry, constant-time advancement over an unchanged-rate segment, piecewise rate schedules, composed Workshop/lab/module/relic/vault/enhancement terms, explicit additive and multiplicative battle-condition reductions and decay. Fixed-point precision is a declared model convention, not a measured game accumulator implementation. Free-upgrade roll counts support rates above 100% on supplied processed-wave opportunities; allocation and actual opportunity timing are separate. Skipped-wave reward multipliers do not constitute income predictions.
+- Historical enemy HP/damage tables supply 76 sparse anchors from waves 1 to 100,000, across 21 normal tiers and six tournament columns. Anchor-only is the default lookup; linear interpolation must be explicitly enabled. Nonfinite cells, unsupported columns and out-of-range waves are rejected; no end-of-table plateau. Type health factors and type-specific research for 12 enemy types are separate from base-wave values. Nominal attack requires a declared type factor and scenario factor; special attacks are not implied. These tables are not current-game-certified exact curves.
+- `qe/compiled_combat.py`: explicit pre/post-defense reductions, absolute defense, hit heat-up, max/current HP separation, recovery package chance/amount/cap, capped healing without resurrection, wall regeneration, normal/boss/fleet thorns distinctions, Sharp Fortitude conditional ramp, Plasma Cannon and mastery gates, vampire drain and regeneration restrictions. The isolated contact trace processes supplied contacts and continuous intervening DPS/healing, stops on destruction, and exposes the lethal-hit retaliation convention. It is not a spatial/multi-enemy simulator and has no implicit shield, death-save, rebuild or target-selection scheduling.
+- Scalar fast paths remove unnecessary zero-dimensional array allocations in skip transitions, enemy table lookups, hit arithmetic and contact traces. The vectorised implementations remain in the same graph.
+
+### Evidence and benchmarks
+
+The retained sources are `kb/enemies/tables/enemy-health-table.csv` and `enemy-damage-table.csv`; community checks include [Tower Hub](https://www.tower-hub.com/) enemy-level-skip, enemy and combat mechanics and [TowerLoop](https://tower-loop.com/the-tower/) mechanics. These and Rend catalog 1.8.4 are conditional modelling references rather than independent game certification. Separate Rend stat-stack arithmetic anchors were checked for EALS/EHLS, defense absolute and packages. They are not a completed account-to-simulation validation. No account snapshot data was committed.
+
+[Full-checkout CI 47720075255](https://github.com/hwatson14/tower-sim/actions/runs/47720075255) on f96d77a: 639 tracks, 1,953 registered rules, 62 focused tests passed in 1.83 s. New tests include 1,000 independent Decimal accumulator oracle comparisons, 500 batch/scalar/full calculation parity cases, sparse table rejection and explicit combat/retaliation/regen boundaries. The subsequent scalar fast-path code at 68ef9ae was tested by [CI 47720568569](https://github.com/hwatson14/tower-sim/actions/runs/47720568569): all 62 focused tests passed in 2.29 s; all benchmark steps succeeded.
+
+| Workload | Initial CI median | Scalar fast-path CI median |
+| --- | ---: | ---: |
+| 100,000 wave/combat candidates, 12 outputs, 139 compiled rules | 13.563 ms | 27.782 ms |
+| Mixed scalar incremental wave/combat calculation | 328.206 us | 78.126 us |
+| Full requested scalar wave/combat calculation | 465.911 us | 266.449 us |
+| 1,000 isolated contact traces (up to 50 contacts each, construction included) | 2,484.257 ms | 202.664 ms |
+
+Separate GitHub runner executions, not a controlled same-hardware speedup experiment. Other vectorised workloads also slowed on the second runner; no claim of improved vectorised performance. Approximately 3.60 million distinct numerical candidate evaluations per second at the latter measured workload, not whole-run or multi-enemy combat throughput. Reproduce with `python -m pytest -q tests/qe/test_compiled_wave_combat.py` and `python -m app.tools.benchmark_compiled_wave_combat`.
+
+### Source consolidation opportunity (proposed, not adopted)
+
+[TheTowerSDK original](https://github.com/TmRxJD/TheTowerSDK) and [maintained fork](https://github.com/BeardedUnicorn/TheTowerSDK) expose structured game data and formulas, including enemy scaling, Workshop curves, enemy types and combat mechanics. The original scaler and coefficient source were inspected at blob hashes ff2fbfac1d48ed373aae2d4c983c8739016c039c and 131741c304644bc017c64216f87d25f65aa72717. Source comments disagree on the strength of exactness claims; treat formula outputs as candidate reference values until tested against independent game observations. The fork manifest inspected on 2026-12-07 declares version 4.0.0; that is not a verified published package release. MIT project license and upstream ISC attributions (tower-idle-toolkit), plus separately noted contributor data, must be respected. No external runtime was installed, executed or incorporated.
+
+Next: audit version-pinned SDK coverage and game-data compatibility against Rend and existing sources, close the 75 sparse ranges and replace sparse enemy anchors only where justified. Validate complete build ingestion, tier 22+ and Mythic, actual battle-condition schedules, spawn/movement/targeting, fleet/special attacks, death saves, wall rebuild and game tick/ordering before full-game certification. Retain the fast graph as the calculation authority; no optimiser, UI, production cutover or full-run accuracy claim yet.
