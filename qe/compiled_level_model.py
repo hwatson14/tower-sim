@@ -135,12 +135,12 @@ def build_level_model(catalog):
 
 
 def compile_account(engine,snapshot,outputs,*,modifiers):
-    """Bind only the required catalog levels; all non-catalog primitives explicit."""
+    """Bind captured levels and module inputs, plus explicit runtime modifiers."""
     if (snapshot.catalog_version, snapshot.game_version) != (engine.catalog_version, engine.game_version):
         raise ValueError("account/catalog version mismatch")
     outputs = tuple(outputs)
     required=set(engine._order(outputs)) & engine.inputs.keys()
-    state={}
+    state = {name: value for name, value in snapshot.module_inputs.items() if name in required}
     for key,n in snapshot.levels.items():
         for suffix in ('/level','/from_level'):
             name=key.prefix+suffix
@@ -149,5 +149,7 @@ def compile_account(engine,snapshot,outputs,*,modifiers):
     for name,value in modifiers.items():
         if name.startswith('catalog/') or name not in required:
             raise ValueError(f'not an explicit non-catalog input for this request: {name}')
+        if name in state:
+            raise ValueError(f'modifier would override a captured module input: {name}')
         state[name]=value
     return engine.compile(state,outputs)

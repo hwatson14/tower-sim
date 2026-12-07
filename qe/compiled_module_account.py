@@ -3,11 +3,93 @@
 No account data is persisted. Raw observed rolls (including locked rolls) remain
 separate from modeled effects. An absent module is explicit, not missing data.
 """
+from dataclasses import replace
 import math
-from .compiled_account import _timestamp, _level
+from .compiled_account import _timestamp, _level, from_rend_batches
 from .compiled_modules import ROLES, UNIQUE_RANKS, ALIASES
 from .compiled_composition import slot
 from .compiled_level_model import level
+
+
+def bind_rend_build(catalog, tables, catalog_batches, presets, modules, *,
+                    preset_id, source_before, source_after):
+    """Bind saved catalog levels and a selected module preset from one Rend save.
+
+    Inputs are raw source-info, catalog-entry, modulePresets and progression-get
+    results. Runtime activation, aggregate relic effects and other missing
+    inputs are still explicit at compile time.
+    """
+    if (tables.catalog_version, tables.game_version) != (catalog.version, catalog.game_version):
+        raise ValueError('module tables and account catalog version mismatch')
+    profile_id = source_before.get('profile', {}).get('id')
+    before = source_before.get('source', {})
+    after = source_after.get('source', {})
+    if not profile_id or profile_id != source_after.get('profile', {}).get('id'):
+        raise ValueError('Rend source profile mismatch')
+    version = source_before.get('serverVersion')
+    if not version or version != source_after.get('serverVersion'):
+        raise ValueError('Rend server changed during account collection')
+    for info in (source_before, source_after):
+        connection = info.get('connection', {})
+        if connection.get('authenticated') is not True or connection.get('accountDataReadable') is not True:
+            raise ValueError('Rend source bracket requires authenticated readable account data')
+    source_identity = (before.get('kind'), before.get('path'))
+    if not all(source_identity) or source_identity != (after.get('kind'), after.get('path')):
+        raise ValueError('Rend save source changed during account collection')
+    opened, closed = (_timestamp(source['readAt']) for source in (before, after))
+    batches = tuple(catalog_batches)
+    for response in (*batches, presets, modules):
+        source = response.get('source', {})
+        if response.get('profile', {}).get('id') != profile_id or (
+            source.get('kind'), source.get('path')
+        ) != source_identity:
+            raise ValueError('Rend result does not belong to the bracketed profile and save source')
+        if not opened <= _timestamp(source['readAt']) <= closed:
+            raise ValueError('Rend result was read outside the save bracket')
+
+    start = source_before['freshness']['dataAt']
+    end = source_after['freshness']['dataAt']
+    snapshot = from_rend_batches(catalog, batches, before_data_at=start,
+                                 after_data_at=end, profile_id=profile_id)
+    expected = _preset_module_ids(presets, preset_id)
+    module_inputs = bind_rend_modules(tables, modules, expected, profile_id=profile_id,
+                                     preset_id=preset_id, before_data_at=start, after_data_at=end)
+    levels = dict(snapshot.levels)
+    for role in ROLES:
+        for name in ('primary', 'assist', 'multiplierEfficiency', 'substatEfficiency'):
+            track = slot(role, name)
+            value = module_inputs.pop(level(track))
+            if track in levels and levels[track] != value:
+                raise ValueError(f'conflicting module slot level: {role}/{name}')
+            levels[track] = value
+    return replace(snapshot, levels=levels, module_preset_id=preset_id, module_inputs=module_inputs)
+
+
+def _preset_module_ids(presets, preset_id):
+    if presets.get('path') != 'modulePresets' or not isinstance(presets.get('data'), list):
+        raise ValueError('modulePresets result required')
+    if _level(preset_id) == 0:
+        raise ValueError('explicit positive module preset ID required')
+    matches = [preset for preset in presets['data'] if preset.get('id') == preset_id]
+    if len(matches) != 1:
+        raise ValueError('selected module preset is missing or ambiguous')
+    preset = matches[0]
+    expected = {}
+    for side in ('primary', 'assist'):
+        copies = preset.get(side + 'Modules')
+        ids = preset.get(side + 'ModuleIds')
+        if not isinstance(copies, list) or not isinstance(ids, list):
+            raise ValueError(f'missing {side} module preset identities')
+        resolved = {}
+        for copy in copies:
+            role, identity = copy.get('type'), copy.get('id')
+            if role not in ROLES or role in resolved or not isinstance(identity, str) or not identity:
+                raise ValueError(f'incomplete or duplicate {side} module preset slot identity')
+            resolved[role] = identity
+        if ids != [copy['id'] for copy in copies]:
+            raise ValueError(f'{side} module preset identity disagreement')
+        expected.update({(role, side): resolved.get(role) for role in ROLES})
+    return expected
 
 
 def bind_rend_modules(tables, response, expected_modules, *, profile_id, preset_id,

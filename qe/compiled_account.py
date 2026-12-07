@@ -1,5 +1,5 @@
 """Cold adapters. Account level snapshots are separate from game data and stay local."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from datetime import datetime
 from .compiled_catalog import TrackId, _level
@@ -19,10 +19,14 @@ class AccountLevels:
     catalog_version: str
     game_version: int
     levels: object
+    profile_id: str | None = None
+    module_preset_id: int | None = None
+    module_inputs: object = field(default_factory=dict)
 
     def __post_init__(self):
         _timestamp(self.captured_at)
         object.__setattr__(self, 'levels', MappingProxyType(dict(self.levels)))
+        object.__setattr__(self, 'module_inputs', MappingProxyType(dict(self.module_inputs)))
 
     def state(self, required=None):
         ids = tuple(self.levels) if required is None else tuple(required)
@@ -61,7 +65,8 @@ def from_rend_batches(catalog, batches, *, before_data_at, after_data_at, profil
                 if k in levels and levels[k] != n:
                     raise ValueError(f'conflicting account level {k}')
                 levels[k] = n
-    return AccountLevels('Rend', before_data_at, catalog.version, catalog.game_version, levels)
+    return AccountLevels('Rend', before_data_at, catalog.version, catalog.game_version, levels,
+                         profile_id=profile_id)
 
 
 # Explicit, narrow IDS name differences. Never match by fuzzy text or base-value similarity.

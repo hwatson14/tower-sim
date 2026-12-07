@@ -5,9 +5,9 @@ import numpy as np
 import pytest
 from qe.compiled_catalog import Catalog
 from qe.compiled_modules import ModuleTables, ROLES, build_module_model
-from qe.compiled_module_account import bind_rend_modules
+from qe.compiled_module_account import bind_rend_build, bind_rend_modules
 from qe.compiled_composition import slot
-from qe.compiled_level_model import level, lab, uw
+from qe.compiled_level_model import compile_account, effect, level, lab, uw
 
 ROOT=Path(__file__).resolve().parents[2]
 STAMP='2026-12-07T00:00:00Z'
@@ -21,13 +21,18 @@ def tables():
 
 
 @pytest.fixture(scope='module')
-def engine(tables):
+def catalog():
     if os.getenv('TOWERSIM_TEST_CATALOG_DIR'):
-        d=Path(os.environ['TOWERSIM_TEST_CATALOG_DIR']);c=Catalog.load(d/'index.json',d/'ladders.json')
-    else:
-        d=ROOT/'kb/global-rules/tables';index=d/'rend-catalog-index-v1.8.4.json'
-        c=Catalog.load_many(index,sorted(p for p in d.glob('rend-*-v1.8.4.json') if p!=index))
-    return build_module_model(c,tables)
+        d = Path(os.environ['TOWERSIM_TEST_CATALOG_DIR'])
+        return Catalog.load(d / 'index.json', d / 'ladders.json')
+    d = ROOT / 'kb/global-rules/tables'
+    index = d / 'rend-catalog-index-v1.8.4.json'
+    return Catalog.load_many(index, sorted(p for p in d.glob('rend-*-v1.8.4.json') if p != index))
+
+
+@pytest.fixture(scope='module')
+def engine(catalog, tables):
+    return build_module_model(catalog, tables)
 
 
 def session(engine,outputs,changes):
@@ -129,3 +134,69 @@ def test_rend_module_adapter_preserves_locked_raw_rolls(engine,tables):
     module['meta']['effectiveLevel']=201
     with pytest.raises(ValueError):bind_rend_modules(tables,response,expected,**kwargs)
     with pytest.raises(ValueError):bind_rend_modules(tables,response,expected,**(kwargs|{'after_data_at':'2026-12-07T00:01:00Z'}))
+
+
+@pytest.fixture
+def rend_build(catalog):
+    profile = {'id': 'fixture'}
+    source = {'path': 'fixture-save.json', 'kind': 'primary', 'readAt': STAMP}
+    response = {'profile': profile, 'source': source}
+    bracket = response | {
+        'serverVersion': 'fixture-build', 'freshness': {'dataAt': STAMP},
+        'connection': {'authenticated': True, 'accountDataReadable': True},
+    }
+    entries = [
+        ('ultimateWeapon', 'Chain Lightning', 'Damage', 19),
+        ('lab', 'Assist Module Substats - Armor', 'default', 0),
+    ]
+    batch = response | {'results': [
+        {'available': True, 'domain': domain, 'key': key, 'catalogVersion': catalog.version,
+         'gameVersion': catalog.game_version, 'account': {'tracks': [{'track': track, 'levelInSave': n}]}}
+        for domain, key, track, n in entries
+    ]}
+    presets = response | {'path': 'modulePresets', 'data': [{
+        'id': 7, 'primaryModules': [{'id': 'armor-copy', 'type': 'Armor'}],
+        'primaryModuleIds': ['armor-copy'], 'assistModules': [], 'assistModuleIds': [],
+    }]}
+    entities = [
+        {'domain': 'moduleSlot', 'key': role, 'tracks': [{'track': 'primary', 'level': 201}],
+         'meta': {'assistUnlocked': False}}
+        for role in ROLES
+    ]
+    entities.append({
+        'domain': 'module', 'key': 'armor-copy', 'name': 'Sharp Fortitude', 'meta': {
+            'type': 'Armor', 'equipped': True, 'equippedSlot': 'primary', 'effectiveLevel': 201,
+            'rarity': 'Ancestral', 'subModuleEffects': [
+                {'slot': 7, 'name': 'Defense', 'value': 8, 'unit': '%', 'active': True},
+            ],
+        },
+    })
+    modules = response | {'modulePreset': {'id': 7}, 'results': [{'entities': entities}]}
+    return dict(catalog_batches=[batch], presets=presets, modules=modules, preset_id=7,
+                source_before=bracket, source_after=bracket)
+
+
+def test_bind_rend_build_compiles_levels_and_selected_module_state(catalog, tables, engine, rend_build):
+    snapshot = bind_rend_build(catalog, tables, **rend_build)
+    assert (snapshot.profile_id, snapshot.module_preset_id) == ('fixture', 7)
+    damage = effect(uw('Chain Lightning', 'Damage'))
+    defense = 'module.armor.effective.Defense'
+    session = compile_account(engine, snapshot, [damage, defense], modifiers={})
+    assert session.calculate() == {damage: 898, defense: 8}
+    assert session.calculate({level(slot('Armor', 'primary')): 200})[defense] == 0
+    with pytest.raises(ValueError, match='override a captured module input'):
+        compile_account(engine, snapshot, [defense], modifiers={'module.armor.primary.module_id': 0})
+
+
+def test_bind_rend_build_refuses_mixed_capture_or_unresolved_preset(catalog, tables, rend_build):
+    after = rend_build['source_after'] | {'freshness': {'dataAt': '2026-12-07T00:00:01Z'}}
+    with pytest.raises(ValueError, match='save changed'):
+        bind_rend_build(catalog, tables, **(rend_build | {'source_after': after}))
+
+    modules = rend_build['modules']
+    stale = modules | {'source': modules['source'] | {'readAt': '2026-12-06T23:59:59Z'}}
+    with pytest.raises(ValueError, match='outside the save bracket'):
+        bind_rend_build(catalog, tables, **(rend_build | {'modules': stale}))
+
+    with pytest.raises(ValueError, match='selected module preset is missing'):
+        bind_rend_build(catalog, tables, **(rend_build | {'preset_id': 8}))

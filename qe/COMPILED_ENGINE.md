@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–6
+# Compiled mechanics engine: isolated rebuild, tranches 1–8
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -250,3 +250,11 @@ python -m app.tools.benchmark_compiled_wave_combat --complete-sdk
 ```
 
 The isolated source audit and smoke workflow are branch-only, read-only and non-deploying. Primary Module Bonus composition, all remaining mechanic semantics, raw full-build Rend ingestion, exact in-game enemy scaling (especially actual league), wave/battle state transitions, target movement, shields/death saves and full legacy regression remain open. No live production cutover, account data commit, optimiser, UI or full-run performance/correctness claim. Prioritize a complete account adapter and independent panel anchors with scenario/activation state explicitly recorded; do not tune formulas to fit ambiguous aggregate run records.
+
+## Tranche 8: saved levels and module preset from one Rend capture
+
+`qe.compiled_module_account.bind_rend_build` accepts the raw catalog-entry batches, `modulePresets` section and module progression response for one selected preset, bracketed by two `rend_source_info` results. It checks that the account, server, save source and save timestamp agree and that the individual reads fall within the bracket. The adapter resolves slot roles from the preset's storage identities and verifies them against the module response. It joins the slot levels to the account's catalog levels and retains the raw module inputs, including locked rolls. The snapshot feeds the existing `compile_account` entry point without filling missing modifiers or activation flags.
+
+The live replay used a single primary Rend save and an explicit preset. Thirty observed levels and 148 module inputs supplied four outputs covering Chain Lightning and the Core module. The request used explicit zero assumptions for additional Chain Lightning quantity and chance modifiers. Incremental and full calculation agreed. The account payload stays private. This checks ingestion and execution against live Rend data. Independent in-game validation, other account inputs and unsupported mechanics remain open.
+
+All 72 focused tests passed. The complete-catalog benchmark took 15.68 ms for 100,000 candidates across 12 outputs and 139 rules on the local runner. On the same checkout and Python environment, the full suite had 229 failures and 23 errors both before and after this adapter change. The exact `main` base reproduced 250 of those 252 unsuccessful test IDs. The two additional draft failures are the QE file inventory and the compatibility-helper quarantine. Many base failures hit the committed IDS fixture's missing `Relics` header. The full suite remains a cutover gate.
