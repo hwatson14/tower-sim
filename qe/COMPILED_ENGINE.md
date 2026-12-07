@@ -229,6 +229,19 @@ Next: audit version-pinned SDK coverage and game-data compatibility against Rend
 - `qe/compiled_sdk_wave.py` ports the pinned SDK base-health and base-damage formula; `kb/enemies/tables/sdk-wave-profile-v4.0.0.json` contains the exact profile exported by the executed package. `SDKEnemyCurves` optionally precomputes indexed NumPy arrays for T1–24 and explicitly selected actual-league or tournament-testing contexts (seven leagues, including Mythic). Max supported requested horizon 100,000, nonfinite results rejected, no implicit interpolation or plateau. The wave graph records selected provider source/status. Legacy anchor provider retained; SDK selection explicit, not a silent replacement. `kb/enemies/sources/TheTowerSDK-v4.0.0-LICENSE-NOTICE.txt` preserves upstream attribution. No Node dependency in the Python calculation hot path.
 - [Independent JS/Python parity CI](https://github.com/hwatson14/tower-sim/actions/runs/47723121742): 2,088 tier/wave/context fixtures, 4,128 finite formula checks passed, 48 matching nonfinite results, maximum finite relative discrepancy 1.3322676295501878e-15. The isolated audit uses a version-pinned public npm package, scripts disabled, read-only checkout without persisted credentials, no account data. This proves parity to the SDK, not to live game readings. The original SDK docs' conflicting accuracy descriptions are not resolved by this test.
 
+### Integrated benchmark
+
+[Smoke CI 47723323130](https://github.com/hwatson14/tower-sim/actions/runs/47723323130), code commit 4fa636183723c78816e280783fe2650574d51b87: 70 focused tests passed in 4.08 s, including complete-catalog + SDK graph integration. Both benchmark paths ran on the same CI job. 100,000 distinct wave/combat candidates, 12 outputs, 139 compiled rules:
+
+| Measurement | Sparse legacy curves | Complete catalog + SDK campaign curves |
+| --- | ---: | ---: |
+| Batch median | 17.039 ms | 16.112 ms |
+| Scalar incremental median | 64.365 us | 74.863 us |
+| Full requested scalar median | 223.670 us | 245.287 us |
+| Cold curve setup | 2.365 ms | 673.919 ms |
+
+Cold SDK curve setup includes precomputation for 24 tiers through wave 100,000; no tournament curves included in this benchmark. The two workloads have different available tier populations, so this is throughput evidence, not an exact apples-to-apples speedup experiment. No complete battle simulation throughput claimed.
+
 ### Reproduce and remaining gates
 
 ```sh
