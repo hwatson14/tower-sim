@@ -24,6 +24,11 @@ def _any(x):
 
 
 def _finite(x,name,lo=0.,hi=math.inf):
+    if isinstance(x,(int,float,np.integer,np.floating)) and not isinstance(x,(bool,np.bool_)):
+        value=float(x)
+        if not math.isfinite(value) or value<lo or value>hi:
+            raise ValueError(f'invalid {name}')
+        return value
     a=np.asarray(x)
     if a.dtype.kind not in 'iuf' or not np.all(np.isfinite(a)) or np.any(a<lo) or np.any(a>hi):
         raise ValueError(f'invalid {name}')
@@ -78,7 +83,7 @@ class Contact:
 
     def __post_init__(self):
         for name,value in [('time',self.time),('incoming',self.incoming),('thorn_fraction',self.thorn_fraction)]:
-            if np.ndim(value):raise ValueError(f'scalar {name} required')
+            if not isinstance(value,(int,float,np.integer,np.floating)) or isinstance(value,(bool,np.bool_)):raise ValueError(f'scalar {name} required')
             _finite(value,name)
         if not isinstance(self.thorn_current_basis,bool):raise ValueError('explicit thorn basis required')
 
@@ -122,7 +127,7 @@ def contact_trace(*,defender_hp,regen_cap,regen_per_s,target_hp,target_max_hp,
         if d>0 and t/d<=elapsed:
             elapsed=t/d;dead=True
         else:dead=False
-        new=heal_capped(h,c,r*elapsed);restored+=new-h;h=new
+        gain=min(max(0.,c-h),r*elapsed);restored+=gain;h+=gain
         t=0. if dead else max(0.,t-d*elapsed)
         now+=elapsed
     for event in events:
