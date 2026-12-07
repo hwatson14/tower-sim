@@ -181,6 +181,13 @@ def build_module_model(catalog,tables):
         for side in ('primary','assist'):
             key=f'{name}.{side}_substat';unit=inputs[key].unit
             add(key,[raw_name(role,side,stat)],lambda v:v,unit)
+    speed = rules['tower.attack_speed']
+    def speed_with_module_gate(*values):
+        if _any(values[-1] != 0):
+            raise ValueError('active Attack Speed module roll composition not yet verified')
+        return speed.function(*values[:-1])
+    add('tower.attack_speed', (*speed.inputs, effective_name('Cannon', 'Attack Speed')),
+        speed_with_module_gate, speed.unit, speed.source + '; active cannon roll unsupported', speed.status)
     # The existing level model takes an effective additive term; explicitly separate
     # other sources from module rolls. Count rounding is not assumed: existing
     # quantity validation rejects fractional combined counts.

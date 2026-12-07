@@ -7,7 +7,7 @@ from dataclasses import replace
 import math
 from .compiled_account import _timestamp, _level, from_rend_batches
 from .compiled_modules import ROLES, UNIQUE_RANKS, ALIASES
-from .compiled_composition import slot
+from .compiled_composition import enhancement, slot, vault, ws
 from .compiled_level_model import level
 
 
@@ -21,6 +21,22 @@ def bind_rend_build(catalog, tables, catalog_batches, presets, modules, *,
     """
     if (tables.catalog_version, tables.game_version) != (catalog.version, catalog.game_version):
         raise ValueError('module tables and account catalog version mismatch')
+    batches = tuple(catalog_batches)
+    profile_id, start, end = _rend_capture((*batches, presets, modules), source_before, source_after)
+    snapshot = from_rend_batches(catalog, batches, before_data_at=start,
+                                 after_data_at=end, profile_id=profile_id)
+    expected = _preset_module_ids(presets, preset_id)
+    module_inputs = bind_rend_modules(tables, modules, expected, profile_id=profile_id,
+                                     preset_id=preset_id, before_data_at=start, after_data_at=end)
+    levels = dict(snapshot.levels)
+    for role in ROLES:
+        for name in ('primary', 'assist', 'multiplierEfficiency', 'substatEfficiency'):
+            track = slot(role, name)
+            _merge_level(levels, track, module_inputs.pop(level(track)))
+    return replace(snapshot, levels=levels, module_preset_id=preset_id, module_inputs=module_inputs)
+
+
+def _rend_capture(responses, source_before, source_after):
     profile_id = source_before.get('profile', {}).get('id')
     before = source_before.get('source', {})
     after = source_after.get('source', {})
@@ -37,8 +53,7 @@ def bind_rend_build(catalog, tables, catalog_batches, presets, modules, *,
     if not all(source_identity) or source_identity != (after.get('kind'), after.get('path')):
         raise ValueError('Rend save source changed during account collection')
     opened, closed = (_timestamp(source['readAt']) for source in (before, after))
-    batches = tuple(catalog_batches)
-    for response in (*batches, presets, modules):
+    for response in responses:
         source = response.get('source', {})
         if response.get('profile', {}).get('id') != profile_id or (
             source.get('kind'), source.get('path')
@@ -49,20 +64,15 @@ def bind_rend_build(catalog, tables, catalog_batches, presets, modules, *,
 
     start = source_before['freshness']['dataAt']
     end = source_after['freshness']['dataAt']
-    snapshot = from_rend_batches(catalog, batches, before_data_at=start,
-                                 after_data_at=end, profile_id=profile_id)
-    expected = _preset_module_ids(presets, preset_id)
-    module_inputs = bind_rend_modules(tables, modules, expected, profile_id=profile_id,
-                                     preset_id=preset_id, before_data_at=start, after_data_at=end)
-    levels = dict(snapshot.levels)
-    for role in ROLES:
-        for name in ('primary', 'assist', 'multiplierEfficiency', 'substatEfficiency'):
-            track = slot(role, name)
-            value = module_inputs.pop(level(track))
-            if track in levels and levels[track] != value:
-                raise ValueError(f'conflicting module slot level: {role}/{name}')
-            levels[track] = value
-    return replace(snapshot, levels=levels, module_preset_id=preset_id, module_inputs=module_inputs)
+    if _timestamp(start) != _timestamp(end):
+        raise ValueError('Rend save changed during account collection')
+    return profile_id, start, end
+
+
+def _merge_level(levels, track, value):
+    if track in levels and levels[track] != value:
+        raise ValueError(f'conflicting saved level: {track}')
+    levels[track] = value
 
 
 def _preset_module_ids(presets, preset_id):
@@ -90,6 +100,93 @@ def _preset_module_ids(presets, preset_id):
             raise ValueError(f'{side} module preset identity disagreement')
         expected.update({(role, side): resolved.get(role) for role in ROLES})
     return expected
+
+
+_PANEL_TRACKS = (
+    ('tower.damage', 'Damage', 'Attack', 'power.attack.damage'),
+    ('tower.hp', 'Health', 'Defense', 'power.defense.health'),
+    ('tower.regen', 'Health Regen', 'Defense', 'power.defense.healthRegen'),
+    ('tower.attack_speed', 'Attack Speed', 'Attack', 'power.attack.attackSpeed'),
+)
+TOURNAMENT_PANEL_OUTPUTS = tuple(row[0] for row in _PANEL_TRACKS)
+
+
+def bind_rend_tournament_start(catalog, tables, catalog_batches, presets, modules, *,
+                               preset_id, workshop_presets, cards, relics, vault_state, dissonance,
+                               workshop_preset_id, card_preset_id, source_before, source_after,
+                               zero_vault_assumptions=()):
+    """Bind four stats for an ordinary tournament start before transient effects.
+
+    Before perks or transient buffs, with Rend's tournament Dissonance model.
+    A Vault node missing from both Rend views needs an explicit zero assumption.
+    """
+    _rend_capture((workshop_presets, cards, relics, vault_state, dissonance), source_before, source_after)
+    snapshot = bind_rend_build(catalog, tables, catalog_batches, presets, modules,
+                               preset_id=preset_id, source_before=source_before, source_after=source_after)
+    if tuple(x.get('path') for x in (workshop_presets, cards, relics, vault_state)) != (
+        'workshopPresets', 'cardTracker', 'relicsData', 'vault'
+    ):
+        raise ValueError('wrong Rend section for tournament panel')
+    workshop = _one_row(workshop_presets['data'], 'id', _level(workshop_preset_id), 'workshop preset')
+    card_preset = _one_row(cards['data']['presets'], 'id', _level(card_preset_id), 'card preset')
+    equipped = card_preset['equippedCards']
+    ids = card_preset['equippedCardIds']
+    if (not isinstance(equipped, list) or any(not isinstance(name, str) or not name for name in equipped)
+            or not isinstance(ids, list) or len(equipped) != len(ids)
+            or len(set(equipped)) != len(equipped) or card_preset['cardCount'] != len(equipped)):
+        raise ValueError('incomplete saved card preset')
+    if relics['data'].get('isStacking') is not True:
+        raise ValueError('stacked relic bonuses are required for tournament panel')
+    relic_bonuses = relics['data']['bonuses']
+    saved_vault = vault_state['data']['v29']['levels']
+    if not isinstance(saved_vault, dict):
+        raise ValueError('invalid Rend Vault levels')
+
+    levels = dict(snapshot.levels)
+    modifiers = {}
+    assumptions = set(zero_vault_assumptions)
+    used_assumptions = set()
+    for output, name, domain, key in _PANEL_TRACKS:
+        for rows, label, track in (
+            (workshop[domain.lower()], name, ws(domain, name)),
+            (workshop['workshopPlus'], name + ' +', enhancement(name + ' +')),
+        ):
+            row = _one_row(rows, 'name', label, 'saved workshop track')
+            _merge_level(levels, track, _level(row['level']))
+        track = vault(key)
+        if key in saved_vault:
+            _merge_level(levels, track, _level(saved_vault[key]))
+        if track not in levels:
+            if key not in assumptions:
+                raise ValueError(f'Vault level is missing: {key}')
+            levels[track] = 0
+            used_assumptions.add(key)
+        bonus = _one_row(relic_bonuses, 'name', name + ' Bonus', 'relic bonus')
+        if bonus.get('unit') != '%' or type(bonus.get('value')) not in (int, float) or not math.isfinite(bonus['value']):
+            raise ValueError(f'expected numeric percentage relic bonus: {name}')
+        modifiers[output + '.relic_bonus_pp'] = bonus['value']
+        modifiers[output + '.runtime_factor'] = 1
+        modifiers[f'card.{name}.equipped'] = int(name in equipped)
+    if assumptions != used_assumptions:
+        raise ValueError('zero Vault assumptions must name only missing panel nodes')
+    if dissonance.get('available') is not True:
+        raise ValueError('Rend tournament Dissonance channels are required')
+    for output, channel in (('tower.damage', 'damage'), ('tower.hp', 'health')):
+        row = _one_row(dissonance['channels'], 'channel', channel, 'Dissonance channel')
+        factor = row.get('tournamentMultiplier')
+        if type(factor) not in (int, float) or not math.isfinite(factor) or factor < 1:
+            raise ValueError(f'invalid Rend tournament Dissonance factor: {channel}')
+        modifiers[output + '.dissonance_factor'] = factor
+    return replace(snapshot, levels=levels), modifiers
+
+
+def _one_row(rows, field, value, label):
+    if not isinstance(rows, list):
+        raise ValueError(f'missing {label} records')
+    matches = [row for row in rows if row.get(field) == value]
+    if len(matches) != 1:
+        raise ValueError(f'missing or ambiguous {label}: {value}')
+    return matches[0]
 
 
 def bind_rend_modules(tables, response, expected_modules, *, profile_id, preset_id,
@@ -161,6 +258,13 @@ def bind_rend_modules(tables, response, expected_modules, *, profile_id, preset_
                 value=r.get('value');unit=r.get('unit');kind=tables.roll_units[role,name]
                 if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value):raise ValueError('missing raw roll value')
                 allowed={'percent':('%','percent'),'seconds':('s','seconds'),'flat':(None,'','x','m','°','flat'),'count':(None,'','count')}[kind]
+                if unit is None and (role, name) in {('Cannon', 'Attack Speed'), ('Armor', 'Death Defy')}:
+                    # These Rend 1.8.4 fields omit units. Death Defy is stored as a
+                    # fraction. Require a same-rarity KB anchor before accepting it.
+                    anchor = tables.legacy_rolls.get((role, name, r.get('rarity')))
+                    normalized = value * 100 if name == 'Death Defy' else value
+                    if anchor is not None and math.isclose(normalized, anchor, rel_tol=0, abs_tol=1e-9):
+                        value, unit = normalized, '%'
                 if unit not in allowed:raise ValueError(f'roll unit mismatch {role}/{name}: {unit}')
                 state[f'{p}.roll.{i}.id']=code;state[f'{p}.roll.{i}.value']=value
     return state

@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 from qe.compiled_catalog import Catalog
 from qe.compiled_modules import ModuleTables, ROLES, build_module_model
-from qe.compiled_module_account import bind_rend_build, bind_rend_modules
-from qe.compiled_composition import slot
+from qe.compiled_module_account import bind_rend_build, bind_rend_modules, bind_rend_tournament_start
+from qe.compiled_composition import slot, vault, ws
 from qe.compiled_level_model import compile_account, effect, level, lab, uw
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -200,3 +200,61 @@ def test_bind_rend_build_refuses_mixed_capture_or_unresolved_preset(catalog, tab
 
     with pytest.raises(ValueError, match='selected module preset is missing'):
         bind_rend_build(catalog, tables, **(rend_build | {'preset_id': 8}))
+
+
+def test_unitless_rend_rolls_require_matching_module_anchors(catalog, tables, rend_build):
+    armor = rend_build['modules']['results'][0]['entities'][-1]
+    rolls = armor['meta']['subModuleEffects']
+    rolls.append({'slot': 6, 'name': 'Death Defy', 'rarity': 'Ancestral', 'value': 0.05, 'active': True})
+    snapshot = bind_rend_build(catalog, tables, **rend_build)
+    assert snapshot.module_inputs['module.armor.primary.roll.6.value'] == 5
+    rolls[-1]['value'] = 0.08
+    with pytest.raises(ValueError, match='roll unit mismatch'):
+        bind_rend_build(catalog, tables, **rend_build)
+
+
+def test_attack_speed_module_roll_stops_unverified_composition(engine, tables):
+    output = 'tower.attack_speed'
+    state = equipped(tables, 'Cannon', 'primary', 'Death Penalty', 'Ancestral', 200)
+    state |= roll(tables, 'Cannon', 'primary', 7, 'Attack Speed', 3)
+    compiled = session(engine, [output], state)
+    assert compiled.calculate()[output] > 0
+    with pytest.raises(ValueError, match='active Attack Speed module roll'):
+        compiled.calculate({level(slot('Cannon', 'primary')): 201})
+
+
+def test_tournament_panel_binds_selected_preset_and_rend_tournament_factors(catalog, tables, rend_build):
+    info = rend_build['source_before']
+    source = {'profile': info['profile'], 'source': info['source']}
+    attack = [{'name': 'Damage', 'level': 3}, {'name': 'Attack Speed', 'level': 4}]
+    defense = [{'name': 'Health', 'level': 5}, {'name': 'Health Regen', 'level': 6}]
+    labels = [row['name'] for row in attack + defense]
+    selected = {'id': 2, 'attack': attack, 'defense': defense,
+                'workshopPlus': [{'name': name + ' +', 'level': 1} for name in labels]}
+    vault_levels = {'power.attack.damage': 1, 'power.defense.health': 1, 'power.defense.healthRegen': 1}
+    case = rend_build | {
+        'workshop_presets': source | {'path': 'workshopPresets', 'data': [{'id': 1}, selected]},
+        'cards': source | {'path': 'cardTracker', 'data': {'presets': [
+            {'id': 4, 'equippedCards': ['Damage'], 'equippedCardIds': [1], 'cardCount': 1},
+        ]}},
+        'relics': source | {'path': 'relicsData', 'data': {'isStacking': True, 'bonuses': [
+            {'name': name + ' Bonus', 'unit': '%', 'value': 7} for name in labels
+        ]}},
+        'vault_state': source | {'path': 'vault', 'data': {'v29': {'levels': vault_levels}}},
+        'dissonance': source | {'available': True, 'channels': [
+            {'channel': 'damage', 'tournamentMultiplier': 1.25},
+            {'channel': 'health', 'tournamentMultiplier': 1.5},
+        ]},
+        'workshop_preset_id': 2, 'card_preset_id': 4,
+    }
+    with pytest.raises(ValueError, match='Vault level is missing'):
+        bind_rend_tournament_start(catalog, tables, **case)
+    case['zero_vault_assumptions'] = ['power.attack.attackSpeed']
+    snapshot, modifiers = bind_rend_tournament_start(catalog, tables, **case)
+    assert snapshot.levels[ws('Attack', 'Damage')] == 3
+    assert snapshot.levels[ws('Defense', 'Health Regen')] == 6
+    assert snapshot.levels[vault('power.attack.attackSpeed')] == 0
+    assert modifiers['tower.damage.dissonance_factor'] == 1.25
+    assert modifiers['tower.hp.dissonance_factor'] == 1.5
+    assert modifiers['tower.regen.relic_bonus_pp'] == 7
+    assert modifiers['card.Damage.equipped'] == 1 and modifiers['card.Health.equipped'] == 0

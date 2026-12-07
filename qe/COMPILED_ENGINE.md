@@ -1,4 +1,4 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–8
+# Compiled mechanics engine: isolated rebuild, tranches 1–9
 
 **Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
 
@@ -258,3 +258,17 @@ The isolated source audit and smoke workflow are branch-only, read-only and non-
 The live replay used a single primary Rend save and an explicit preset. Thirty observed levels and 148 module inputs supplied four outputs covering Chain Lightning and the Core module. The request used explicit zero assumptions for additional Chain Lightning quantity and chance modifiers. Incremental and full calculation agreed. The account payload stays private. This checks ingestion and execution against live Rend data. Independent in-game validation, other account inputs and unsupported mechanics remain open.
 
 All 72 focused tests passed. The complete-catalog benchmark took 15.68 ms for 100,000 candidates across 12 outputs and 139 rules on the local runner. On the same checkout and Python environment, the full suite had 229 failures and 23 errors both before and after this adapter change. The exact `main` base reproduced 250 of those 252 unsuccessful test IDs. The two additional draft failures are the QE file inventory and the compatibility-helper quarantine. Many base failures hit the committed IDS fixture's missing `Relics` header. The full suite remains a cutover gate.
+
+## Tranche 9: Rend tournament-start panel replay
+
+`bind_rend_tournament_start` combines explicitly selected Workshop, card and module presets with lab, card ownership, Vault, relic and tournament Dissonance inputs from one bracketed Rend save. The scenario is the start of an ordinary tournament before perks and transient buffs. It uses Rend's model-based tournament Dissonance factors for damage and HP. A required Vault level missing from both Rend views is an error unless explicitly named in `zero_vault_assumptions`. The same-rarity roll table checks two unitless Rend 1.8.4 fields, Attack Speed and Death Defy. An active Attack Speed module roll blocks the composed output until its stacking rule is verified.
+
+The replay used one account capture for damage, HP, regen and attack speed. Changing only Damage card equip state changed damage 20× and left the other three values identical. Separate Rend catalog rows supplied the 4× card effect and 5× mastery effect. The HP module factor and regen roll term matched the displayed precision of the Rend stat comparison. The Cannon multiplier was 18.069 in TowerSim versus 18.070 in Rend. Rend's composed totals used farming context, and its run monitor and build history did not expose matching observed game panels for these two states. The three unlisted Vault nodes were supplied as explicit zero assumptions. The replay is calculation-path evidence with these conditions, and in-game panel validation remains open.
+
+To reproduce, construct a private JSON file using the keyword arguments of `bind_rend_tournament_start` (omit its `catalog` and `tables` objects). Use the raw bracketed Rend responses and explicit preset IDs. Run from the repository root:
+
+```sh
+python -m app.tools.replay_compiled_tournament_panel /path/to/private-capture.json --benchmark
+```
+
+One local run returned 100,000 distinct candidates from four enhancement ladders in 2.96 ms median for all four outputs. Incremental and full scalar medians were 22.57 µs and 77.24 µs. The A/B states and sampled candidates matched full recomputation. All 75 focused tests passed locally. The full suite had the same 252 unsuccessful test IDs as the previous draft revision (229 failures and 23 errors). The private account payload is excluded from the repository.
