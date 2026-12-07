@@ -5,7 +5,9 @@ import numpy as np
 import pytest
 from qe.compiled_catalog import Catalog
 from qe.compiled_modules import ModuleTables, ROLES, build_module_model
-from qe.compiled_module_account import bind_rend_build, bind_rend_modules, bind_rend_tournament_start
+from qe.compiled_module_account import (
+    TOURNAMENT_CHAIN_LIGHTNING_OUTPUTS, bind_rend_build, bind_rend_modules, bind_rend_tournament_start,
+)
 from qe.compiled_composition import slot, vault, ws
 from qe.compiled_level_model import compile_account, effect, level, lab, uw
 
@@ -105,6 +107,44 @@ def test_core_substats_feed_level_driven_weapon_math(engine,tables):
     assert r['cl.multiplier']==pytest.approx((898+250)*tables.main('Core','Ancestral',201))
     assert r['cl.chance_pct']==33.5 and r['gt.period']==108
     r=s.calculate({level(slot('Core','primary')):200});assert r['cl.multiplier']==pytest.approx(898*tables.main('Core','Ancestral',200))
+
+
+def test_tournament_chain_lightning_replays_locked_assist_across_execution_modes(engine, tables):
+    state = equipped(tables, 'Core', 'primary', 'Dimension Core', 'Ancestral 3 Star', 201)
+    state |= equipped(tables, 'Core', 'assist', 'Om Chip', 'Ancestral 3 Star', 171)
+    state |= roll(tables, 'Core', 'primary', 6, 'Chain Lightning - Quantity', 4)
+    state |= roll(tables, 'Core', 'assist', 7, 'Chain Lightning - Damage', 15)
+    state |= {
+        level(uw('Chain Lightning', 'Damage')): 19,
+        level(uw('Chain Lightning', 'Quantity')): 3,
+        level(uw('Chain Lightning', 'Chance %')): 9,
+        level(slot('Core', 'substatEfficiency')): 34,
+        level(lab('Assist Module Substats - Core')): 1,
+        level(slot('Core', 'multiplierEfficiency')): 20,
+        level(ws('Attack', 'Damage')): 1,
+        'cl.enabled': 1,
+        'cl.multiplier.other_additive': 0,
+        'cl.multiplier.other_factor': 2,
+    }
+    outputs = TOURNAMENT_CHAIN_LIGHTNING_OUTPUTS + ('tower.damage',)
+    compiled = session(engine, outputs, state)
+    track = level(slot('Core', 'assist'))
+    tested_levels = [171, 200, 201]
+    batch = compiled.batch({track: tested_levels})
+    for i, operating_level in enumerate(tested_levels):
+        delta = {track: operating_level}
+        result = compiled.calculate(delta)
+        assert result == compiled.calculate_full(delta)
+        assert [batch[k][i] for k in result] == pytest.approx(list(result.values()))
+        assert result['cl.quantity'] == 8
+        assert result['cl.chance_pct'] == 18.5
+        raw = 15 if operating_level == 201 else 0
+        assert result['module.core.assist.raw.Chain Lightning - Damage'] == raw
+        assert result['module.core.effective.Chain Lightning - Damage'] == pytest.approx(raw * .35)
+        assert result['cl.damage_per_hit'] == pytest.approx(
+            result['tower.damage'] * (898 + raw * .35) * result['module.core.main_factor'] * 2,
+        )
+    assert compiled.calculate({'cl.enabled': 0})['cl.damage_per_hit'] == 0
 
 
 def test_module_batch_parity(engine,tables):
@@ -258,3 +298,16 @@ def test_tournament_panel_binds_selected_preset_and_rend_tournament_factors(cata
     assert modifiers['tower.hp.dissonance_factor'] == 1.5
     assert modifiers['tower.regen.relic_bonus_pp'] == 7
     assert modifiers['card.Damage.equipped'] == 1 and modifiers['card.Health.equipped'] == 0
+
+    case['relics']['data']['bonuses'].append({'name': 'Ultimate Damage Bonus', 'unit': '%', 'value': 39})
+    case['dissonance']['channels'].append({'channel': 'ultDamage', 'tournamentMultiplier': 3})
+    case['chain_lightning_enabled'] = True
+    case['zero_vault_assumptions'] += ['power.ultimateWeapons.ultimateDamage', 'power.ultimateWeapons.chainLightningDamage']
+    _, cl = bind_rend_tournament_start(catalog, tables, **case)
+    assert cl['cl.enabled'] == 1 and cl['cl.multiplier.other_factor'] == 3
+    alternative = case | {'chain_lightning_apply_ultimate_relic': True}
+    _, cl = bind_rend_tournament_start(catalog, tables, **alternative)
+    assert cl['cl.multiplier.other_factor'] == pytest.approx(3 * 1.39)
+    vault_levels['power.ultimateWeapons.ultimateDamage'] = 1
+    with pytest.raises(ValueError, match='active Chain Lightning damage Vault stacking'):
+        bind_rend_tournament_start(catalog, tables, **case)

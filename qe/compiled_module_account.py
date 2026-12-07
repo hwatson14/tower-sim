@@ -8,7 +8,7 @@ import math
 from .compiled_account import _timestamp, _level, from_rend_batches
 from .compiled_modules import ROLES, UNIQUE_RANKS, ALIASES
 from .compiled_composition import enhancement, slot, vault, ws
-from .compiled_level_model import level
+from .compiled_level_model import effect, level, uw
 
 
 def bind_rend_build(catalog, tables, catalog_batches, presets, modules, *,
@@ -109,16 +109,30 @@ _PANEL_TRACKS = (
     ('tower.attack_speed', 'Attack Speed', 'Attack', 'power.attack.attackSpeed'),
 )
 TOURNAMENT_PANEL_OUTPUTS = tuple(row[0] for row in _PANEL_TRACKS)
+TOURNAMENT_CHAIN_LIGHTNING_OUTPUTS = (
+    *(effect(uw('Chain Lightning', track)) for track in ('Damage', 'Quantity', 'Chance %')),
+    'module.core.assist.raw.Chain Lightning - Damage',
+    'module.core.effective.Chain Lightning - Damage',
+    'module.core.effective.Chain Lightning - Quantity',
+    'module.core.effective.Chain Lightning - Chance',
+    'module.core.main_factor',
+    'cl.quantity', 'cl.chance_pct', 'cl.multiplier', 'cl.damage_per_hit',
+)
+_CL_DAMAGE_VAULT_NODES = (
+    'power.ultimateWeapons.ultimateDamage', 'power.ultimateWeapons.chainLightningDamage',
+)
 
 
 def bind_rend_tournament_start(catalog, tables, catalog_batches, presets, modules, *,
                                preset_id, workshop_presets, cards, relics, vault_state, dissonance,
                                workshop_preset_id, card_preset_id, source_before, source_after,
-                               zero_vault_assumptions=()):
-    """Bind four stats for an ordinary tournament start before transient effects.
+                               zero_vault_assumptions=(), chain_lightning_enabled=None,
+                               chain_lightning_apply_ultimate_relic=False):
+    """Bind the panel and optional pre-crit Chain Lightning tournament-start damage term.
 
     Before perks or transient buffs, with Rend's tournament Dissonance model.
     A Vault node missing from both Rend views needs an explicit zero assumption.
+    The optional ultimate relic multiplier is a sensitivity assumption.
     """
     _rend_capture((workshop_presets, cards, relics, vault_state, dissonance), source_before, source_after)
     snapshot = bind_rend_build(catalog, tables, catalog_batches, presets, modules,
@@ -146,13 +160,8 @@ def bind_rend_tournament_start(catalog, tables, catalog_batches, presets, module
     modifiers = {}
     assumptions = set(zero_vault_assumptions)
     used_assumptions = set()
-    for output, name, domain, key in _PANEL_TRACKS:
-        for rows, label, track in (
-            (workshop[domain.lower()], name, ws(domain, name)),
-            (workshop['workshopPlus'], name + ' +', enhancement(name + ' +')),
-        ):
-            row = _one_row(rows, 'name', label, 'saved workshop track')
-            _merge_level(levels, track, _level(row['level']))
+
+    def bind_vault(key):
         track = vault(key)
         if key in saved_vault:
             _merge_level(levels, track, _level(saved_vault[key]))
@@ -161,22 +170,54 @@ def bind_rend_tournament_start(catalog, tables, catalog_batches, presets, module
                 raise ValueError(f'Vault level is missing: {key}')
             levels[track] = 0
             used_assumptions.add(key)
+        return levels[track]
+
+    def relic_percent(name):
         bonus = _one_row(relic_bonuses, 'name', name + ' Bonus', 'relic bonus')
         if bonus.get('unit') != '%' or type(bonus.get('value')) not in (int, float) or not math.isfinite(bonus['value']):
             raise ValueError(f'expected numeric percentage relic bonus: {name}')
-        modifiers[output + '.relic_bonus_pp'] = bonus['value']
-        modifiers[output + '.runtime_factor'] = 1
-        modifiers[f'card.{name}.equipped'] = int(name in equipped)
-    if assumptions != used_assumptions:
-        raise ValueError('zero Vault assumptions must name only missing panel nodes')
-    if dissonance.get('available') is not True:
-        raise ValueError('Rend tournament Dissonance channels are required')
-    for output, channel in (('tower.damage', 'damage'), ('tower.hp', 'health')):
+        return bonus['value']
+
+    def dissonance_factor(channel):
         row = _one_row(dissonance['channels'], 'channel', channel, 'Dissonance channel')
         factor = row.get('tournamentMultiplier')
         if type(factor) not in (int, float) or not math.isfinite(factor) or factor < 1:
             raise ValueError(f'invalid Rend tournament Dissonance factor: {channel}')
-        modifiers[output + '.dissonance_factor'] = factor
+        return factor
+
+    for output, name, domain, key in _PANEL_TRACKS:
+        for rows, label, track in (
+            (workshop[domain.lower()], name, ws(domain, name)),
+            (workshop['workshopPlus'], name + ' +', enhancement(name + ' +')),
+        ):
+            row = _one_row(rows, 'name', label, 'saved workshop track')
+            _merge_level(levels, track, _level(row['level']))
+        bind_vault(key)
+        modifiers[output + '.relic_bonus_pp'] = relic_percent(name)
+        modifiers[output + '.runtime_factor'] = 1
+        modifiers[f'card.{name}.equipped'] = int(name in equipped)
+    if dissonance.get('available') is not True:
+        raise ValueError('Rend tournament Dissonance channels are required')
+    for output, channel in (('tower.damage', 'damage'), ('tower.hp', 'health')):
+        modifiers[output + '.dissonance_factor'] = dissonance_factor(channel)
+    if chain_lightning_enabled is not None:
+        if type(chain_lightning_enabled) is not bool or type(chain_lightning_apply_ultimate_relic) is not bool:
+            raise ValueError('Chain Lightning activation and the relic assumption must be boolean')
+        for key in _CL_DAMAGE_VAULT_NODES:
+            if bind_vault(key) != 0:
+                raise ValueError(f'active Chain Lightning damage Vault stacking not yet verified: {key}')
+        relic_factor = 1 + relic_percent('Ultimate Damage') / 100 if chain_lightning_apply_ultimate_relic else 1
+        modifiers.update({
+            'cl.enabled': int(chain_lightning_enabled),
+            'cl.quantity.other_additive': 0,
+            'cl.chance_pct.other_additive': 0,
+            'cl.multiplier.other_additive': 0,
+            'cl.multiplier.other_factor': relic_factor * dissonance_factor('ultDamage'),
+        })
+    elif chain_lightning_apply_ultimate_relic:
+        raise ValueError('the ultimate relic assumption requires Chain Lightning replay')
+    if assumptions != used_assumptions:
+        raise ValueError('zero Vault assumptions must name only missing panel nodes')
     return replace(snapshot, levels=levels), modifiers
 
 
