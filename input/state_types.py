@@ -188,8 +188,13 @@ class AccountState:
     dissonance_pbs_by_tier: Dict[str, Dict[str, int]] = field(default_factory=dict)
     manual_override_sources: Dict[str, Any] = field(default_factory=dict)
 
+    source_kind: str = 'IDS'
+
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        if self.source_kind == 'IDS':
+            result.pop('source_kind')
+        return result
 
 
 @lru_cache(maxsize=1)

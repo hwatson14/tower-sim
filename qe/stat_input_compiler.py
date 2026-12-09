@@ -2645,11 +2645,13 @@ def compile_stat_inputs(
             if mod is None:
                 _append(out, StatInput(stat_name=f'{slot_type}::{role}', source_family='module', source_name=mod_name, value=None, value_type='missing_inventory', stage='loadout_resolved', preset_name=module_preset, provenance='IDS::Modules', notes='selected_module_missing_from_inventory_parse'))
                 continue
-            if mod.stat is not None:
-                try:
-                    main_value = float(mod.stat)
-                except (ValueError, TypeError):
-                    main_value = None
+            try:
+                main_value = float(mod.stat) if mod.stat is not None else None
+            except (ValueError, TypeError):
+                main_value = None
+            if getattr(account_state, 'source_kind', 'IDS') == 'Rend':
+                main_value = module_main_effect_multiplier(slot_type, mod.rarity, mod.level)
+            if mod.stat is not None or main_value is not None:
                 if role == 'assist' and assist_level is not None and assist_multiplier_eff is not None:
                     full_assist_main = module_main_effect_multiplier(slot_type, mod.rarity, assist_level)
                     if full_assist_main is not None:
@@ -2839,4 +2841,8 @@ def compile_stat_inputs(
                     _set_row_field(row, 'contributor_id', _make_instance_contributor_id(row.contributor_id, source_name=mod_name, role=role, sub_name=sub.name))
                 _append(out, row)
 
+    if getattr(account_state, 'source_kind', 'IDS') == 'Rend':
+        for row in out:
+            if str(row.provenance).startswith('IDS::'):
+                _set_row_field(row, 'provenance', row.provenance.replace('IDS::', 'Rend::', 1))
     return [row for row in out if row_in_state_mode(row, state_mode)]

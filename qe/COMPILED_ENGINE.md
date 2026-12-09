@@ -357,3 +357,35 @@ validation because it lacks the mandatory standalone Relics section. The
 next migration should reconcile the current export to the parser before
 using the stats workflow as a live account check. Continue with observed
 clock and phase validation before timing becomes an input to wave forecasts.
+
+## Rend account input for run_stats (2026-12-09)
+
+The regular stats command reads a local Rend snapshot by default.
+Set `TOWERSIM_REND_SNAPSHOT`, use `--rend-snapshot PATH`, or place the capture at
+`input/imports/rend_snapshot.json`. Default Rend output goes to ignored
+`out/rend`. Compatibility runs use `--ids CSV`, including the existing supported
+IDS fixture. The optional milestone matrix retains its IDS source.
+
+A capture is JSON schema 1 with `schema_version`, `farming_tier`, `source_before`,
+`source_after`, `presets` and `captures`. Both source records are
+`rend_source_info` results. Read all account responses between them and refresh
+the whole capture if their save timestamps differ. `presets` maps `Farming`
+and `Tourney` to positive `workshop`, `cards`, `modules` and `bots` preset IDs.
+Farming tier is explicit. Select the user's current target tier for a live
+comparison.
+
+| Capture keys | Rend responses |
+| --- | --- |
+| `catalog` | Catalog status and version |
+| `labs`, `uw`, `guardians` | Complete progression reads. Labs use compact rows, UW and guardian reads include values |
+| `workshopPresets`, `modulePresets`, `cards`, `botPresets`, `relics`, `relicThemes`, `tierRecords` | Corresponding account sections |
+| `catalog_attack`, `catalog_defense`, `catalog_utility`, `catalog_workshopPlus` | Catalog batches for the corresponding saved Workshop tracks |
+| `summary`, `dissonance` | Account summary for league and Dissonance for tier/PB evidence |
+| `Farming.module_slots`, `Tourney.module_slots` | Module-slot progression reads with each selected module preset ID |
+| `Farming.module_copies`, `Tourney.module_copies` | Progression-get batches for all module names in each selected module preset |
+
+Keep account captures local or in private storage. The runtime reads once per
+stats session and uses the same QE and timing paths as IDS. TowerSim uses base
+catalog values for configured timing. Live UW toggles, package clocks, per-preset
+guardian/sliders and Vault effects require additional evidence or mapping.
+Game-observed timing remains the prerequisite for forecast validation.

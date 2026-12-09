@@ -42,3 +42,6 @@ htmlcov/
 /out_*/
 
 /.claude/worktrees
+
+# Local account capture
+/input/imports/rend_snapshot.json

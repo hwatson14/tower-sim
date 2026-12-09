@@ -39,10 +39,10 @@ jobs:
           PY
       - name: Run focused engine tests on complete data
         run: python -m pytest -q tests/qe/test_compiled_engine.py tests/qe/test_compiled_catalog.py tests/qe/test_compiled_composition.py tests/qe/test_compiled_modules.py tests/qe/test_compiled_timing_perks.py tests/qe/test_compiled_wave_combat.py tests/qe/test_compiled_complete_catalog.py tests/qe/test_compiled_sdk_wave.py
-      - name: Verify configured timing through run_stats
-        run: python -m pytest -q tests/app/test_main_path_smoke.py::test_run_stats_configured_timing_from_ids
+      - name: Verify Rend and IDS through run_stats
+        run: python -m pytest -q tests/app/test_run_stats_rend.py tests/app/test_main_path_smoke.py::test_run_stats_configured_timing_from_ids
       - name: Run draft architecture guards
-        run: python -m pytest -q tests/qe/test_compat_quarantine_enforcement.py tests/shared/test_import_boundaries.py::test_qe_direct_file_inventory_remains_explicit
+        run: python -m pytest -q tests/qe/test_compat_quarantine_enforcement.py tests/shared/test_import_boundaries.py::test_qe_direct_file_inventory_remains_explicit tests/shared/test_import_boundaries.py::test_input_direct_file_inventory_remains_explicit
       - name: Benchmark distinct candidate states
         run: python -m app.tools.benchmark_compiled_modules
       - name: Benchmark perk and actual event traces

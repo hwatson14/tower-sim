@@ -39,10 +39,12 @@ The v49 Streamlit-first product scope remains the last completed product archite
 
 ### Compiled rebuild draft
 
-The v49 sequencing decision authorizes the first configured timing migration
-through the existing stats command on this draft. Work here is bounded to
-Chrono Field and GT/BH/DW with MVN. Package event timing, overlap and wave
-prediction require separate validation before product cutover.
+The v49 sequencing decision authorizes the configured timing migration through
+the existing stats command. Rend is the primary account input for this command.
+The snapshot binds the saved Workshop, card, module and bot IDs for each of
+Farming and Tourney. Explicit IDS remains available for compatibility and
+regression. Package event timing, overlap and wave prediction require separate
+validation before product cutover.
 
 ### Durable truths on the current baseline
 
