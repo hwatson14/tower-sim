@@ -17,12 +17,12 @@ def _snapshot():
     profile = {'id': 'fixture'}
     save = {'kind': 'primary', 'path': 'fixture'}
     connection = {'authenticated': True, 'accountDataReadable': True}
-    date = '2026-12-09T00:00:00+00:00'
+    date = '2026-12-09T00:00:00Z'
     common = {'profile': profile, 'connection': connection, 'serverVersion': 'test',
               'freshness': {'dataAt': date}}
     before = common | {'source': save | {'readAt': date}}
-    after = common | {'source': save | {'readAt': '2026-12-09T00:00:02+00:00'}}
-    captured = {'profile': profile, 'source': save | {'readAt': '2026-12-09T00:00:01+00:00'}}
+    after = common | {'source': save | {'readAt': '2026-12-09T00:00:02Z'}}
+    captured = {'profile': profile, 'source': save | {'readAt': '2026-12-09T00:00:01Z'}}
 
     def section(data):
         return captured | {'data': data}
@@ -126,7 +126,7 @@ def test_rend_refuses_mixed_save_and_preset(tmp_path):
     valid = _snapshot()
     path = tmp_path / 'capture.json'
     mixed = copy.deepcopy(valid)
-    mixed['source_after']['freshness'] = {'dataAt': '2026-12-09T00:00:02+00:00'}
+    mixed['source_after']['freshness'] = {'dataAt': '2026-12-09T00:00:02Z'}
     path.write_text(json.dumps(mixed), encoding='utf-8')
     with pytest.raises(ValueError, match='save changed'):
         load_rend_snapshot(path)

@@ -54,7 +54,7 @@ DISSONANCE_CHANNELS = {
 
 
 def _timestamp(value: str) -> datetime:
-    timestamp = datetime.fromisoformat(value)
+    timestamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
     if timestamp.tzinfo is None:
         raise ValueError('Rend timestamps must include a timezone.')
     return timestamp
