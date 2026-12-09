@@ -37,6 +37,13 @@ The v49 Streamlit-first product scope remains the last completed product archite
 - meet the current-stage performance contract honestly
 - remove stale duplicate authority and residue where they undermine truth, speed, or blind maintainability
 
+### Compiled rebuild draft
+
+The v49 sequencing decision authorizes the first configured timing migration
+through the existing stats command on this draft. Work here is bounded to
+Chrono Field and GT/BH/DW with MVN. Package event timing, overlap and wave
+prediction require separate validation before product cutover.
+
 ### Durable truths on the current baseline
 
 - ownership layering remains intact (`app -> advisors -> evaluators -> simulators -> qe -> input`)

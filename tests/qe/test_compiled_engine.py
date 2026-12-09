@@ -111,3 +111,12 @@ def test_timing_interactions():
     assert s.calculate() ["gt.effective_period"] == 70
     b = s.batch({"mvn.enabled": [0, 1, 1], "mvn.offset": [0, -10, 5]})
     np.testing.assert_array_equal(b["gt.effective_period"], [70, 60, 75])
+
+
+def test_mvn_near_half_rounding_preserves_scalar_and_batch_parity():
+    session = model().compile(STATE, ['mvn.period'])
+    offsets = [-9.5 - 5e-10, -8.5 + 5e-10, -9.5 + 2e-9]
+    common = {'mvn.enabled': 1}
+    expected = [60, 62, 61]
+    assert [session.calculate(common | {'mvn.offset': offset})['mvn.period'] for offset in offsets] == expected
+    np.testing.assert_array_equal(session.batch(common | {'mvn.offset': offsets})['mvn.period'], expected)

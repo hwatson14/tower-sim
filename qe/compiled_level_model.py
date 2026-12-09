@@ -6,7 +6,7 @@ Target-conditioned effects require target state rather than global assumptions.
 import numpy as np
 from .compiled_engine import Engine, Input, Rule
 from .compiled_catalog import TrackId
-from .compiled_mechanics import INPUTS, RULES, maximum, minimum, where
+from .compiled_mechanics import INPUTS, RULES, chrono_field_slow_cap, maximum, minimum, where
 
 
 def lab(name):
@@ -98,8 +98,8 @@ def build_level_model(catalog):
     replace_with_delta('cf.duration',uw('Chrono Field','Duration'),'s',extra=(catalog_effect(lab('Chrono Field Duration'),'s'),))
     inputs['cf.slow_uncapped_pct'] = Input('pp')
     replace_with_delta('cf.slow_uncapped_pct', uw('Chrono Field', 'Slow %'), 'pp')
-    add('cf.slow_pct', ['cf.slow_uncapped_pct'], lambda p: minimum(90, p), 'pp',
-        'kb/modules/sources/wiki-modules-and-submodules.md: Chrono Field 90% cap', 'legacy_cap_unverified_current')
+    add('cf.slow_pct', ['cf.slow_uncapped_pct'], chrono_field_slow_cap, 'pp',
+        'kb/modules/contracts/module-unique-runtime-semantics.md: Chrono Field 90% cap', 'legacy_cap_unverified_current')
 
     inputs.pop('cf.dr_level',None)
     inputs.pop('cf.dr_unlocked',None)

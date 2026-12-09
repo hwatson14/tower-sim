@@ -12,6 +12,7 @@ from qe.compat.legacy_surface_ids import (
     legacy_runtime_surface_id as _compat_runtime,
     surface_id_candidates,
 )
+from qe.compiled_mechanics import mvn_period, rounded_mvn_period
 from qe.contracts import normalize_surface_id_to_contract
 from qe.models import StatRow
 from qe.run_plan import derive_wall_hp_from_qe_primitives, derive_wall_regen_hp_per_second
@@ -560,11 +561,7 @@ def _epc_mvn(mvn: float, assmvn: float, gtcd: float, bhcd: float, dwcd: float, u
     amod = math.isfinite(assmvn) and assmvn != 0.0
     if not (pmod or amod) or uwcount == 0:
         return 0.0
-    cd = (gtcd + bhcd + dwcd) / uwcount + (mvn if pmod else assmvn)
-    frac = cd - math.floor(cd)
-    if abs(frac - 0.5) < 1e-9:
-        return float(math.floor(cd) if math.floor(cd) % 2 == 0 else math.ceil(cd))
-    return float(round(cd))
+    return rounded_mvn_period(gtcd + bhcd + dwcd, uwcount, mvn if pmod else assmvn)
 
 
 def _epc_gtcd(has_gt: bool, stone_lvl: float, stone_sac: float, lab_sac: float, prim_sub: float, ass_sub: float) -> float:
@@ -921,6 +918,46 @@ def _publish_bot_plus_surfaces(rows: Dict[str, StatRow]) -> None:
     )
 
 
+def _publish_configured_mvn_period(rows: Dict[str, StatRow], *, uw_disabled: bool) -> None:
+    surface_id = 'derived::timing.mvn_configured_period_seconds'
+    offset_id = 'state::module.multiverse_nexus.synced_uw_cooldown_offset_s'
+    offset_row = _row(rows, offset_id)
+    if offset_row is None or offset_row.status == 'gated_off':
+        return
+
+    cooldown_ids = (
+        'state::uw.golden_tower.base_cooldown_seconds',
+        'state::uw.black_hole.base_cooldown_seconds',
+        'state::uw.death_wave.cooldown_seconds',
+    )
+    owned_ids = tuple(f'{key.rsplit(".", 1)[0]}.owned' for key in cooldown_ids)
+    contributors = [_contributor(rows, key, surface_id) for key in (offset_id, *owned_ids, *cooldown_ids)]
+    if uw_disabled:
+        _publish(rows, surface_id, 0.0, 'seconds', contributors, 'Ultimate Weapons disabled by the scenario.')
+        return
+
+    offset = _get(rows, offset_id, math.nan)
+    owned = tuple(_get(rows, key, math.nan) for key in owned_ids)
+    cooldowns = tuple(_get(rows, key, math.nan) if active else 0.0 for key, active in zip(cooldown_ids, owned))
+    if (
+        not math.isfinite(offset)
+        or any(flag not in (0, 1) for flag in owned)
+        or any(not math.isfinite(period) or period <= 0 for period, active in zip(cooldowns, owned) if active)
+    ):
+        _publish_unresolved(rows, surface_id, 'seconds', contributors, 'Requires a resolved MVN offset, weapon ownership and each owned weapon cooldown.')
+        return
+
+    try:
+        period = mvn_period(*cooldowns, *owned, 1, offset)
+    except ValueError:
+        _publish_unresolved(rows, surface_id, 'seconds', contributors, 'Configured MVN period is invalid.')
+        return
+    _publish(
+        rows, surface_id, period, 'seconds', contributors,
+        'Configured period for owned GT/BH/DW using the EP whole-second rounding proxy before package events.',
+    )
+
+
 def publish_derived_composites(rows: Dict[str, StatRow]) -> None:
     _publish_dissonance_surfaces(rows)
     _publish_effective_bot_ranges(rows)
@@ -953,6 +990,7 @@ def publish_derived_composites(rows: Dict[str, StatRow]) -> None:
         ],
         False,
     ) or 'ultimate_weapons' in dissonance_override_categories
+    _publish_configured_mvn_period(rows, uw_disabled=ultimate_weapons_dissonance_active)
     # eHP: closer to EP CN5 structure
     health_factor = _get_first(rows, ['support_surface::ehp.health_factor', _compat_runtime('ehp.health_factor')], 0.0)
     health_ws = _get_first(rows, ['support_surface::ehp.health_ws'], 0.0)

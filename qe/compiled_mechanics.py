@@ -1,4 +1,6 @@
 """First migration slice. Inputs are explicit resolved primitives, not a live save."""
+import math
+
 import numpy as np
 from .compiled_engine import Engine, Input, Rule
 
@@ -57,10 +59,27 @@ rule("gt.mean_multiplier", "gt.effective_uptime gt.multiplier gt.enabled", "x", 
 rule("bh.mean_multiplier", "bh.effective_uptime bh.multiplier bh.enabled", "x", "uniform time-average; not kill-weighted", lambda u, m, enabled: 1 + enabled * u * (m - 1), "conditional_model")
 
 
+def chrono_field_slow_cap(percent_points):
+    """The Core module contract caps Chrono Field slow after all additions."""
+    return minimum(90., percent_points)
+
+
+def rounded_mvn_period(cooldown_total, weapon_count, offset):
+    """Preserve the EP whole-second rounding convention for the configured sync."""
+    period = cooldown_total / weapon_count + offset
+    if isinstance(period, np.ndarray):
+        lower = np.floor(period)
+        half = np.abs(period - lower - 0.5) < 1e-9
+        return np.rint(np.where(half, lower + 0.5, period))
+    lower = math.floor(period)
+    if abs(period - lower - 0.5) < 1e-9:
+        period = lower + 0.5
+    return float(round(period))
+
+
 def mvn_period(gt, bh, dw, ge, be, de, enabled, offset):
     count = ge + be + de
-    average = (gt * ge + bh * be + dw * de) / maximum(1., count)
-    rounded = np.rint(average + offset) if isinstance(average + offset, np.ndarray) else round(average + offset)
+    rounded = rounded_mvn_period(gt * ge + bh * be + dw * de, maximum(1., count), offset)
     effective = where((enabled > 0) & (count > 0), rounded, 0.)
     if np.any((enabled > 0) & (count > 0) & (effective <= 0)):
         raise ValueError("invalid MVN effective period")
@@ -72,7 +91,7 @@ def package_clock_rate(reduction, chance, wave):
     return 1 + reduction * chance / (100 * wave)
 
 
-rule("mvn.period", "gt.period bh.period dw.period gt.enabled bh.enabled dw.enabled mvn.enabled mvn.offset", "s", "qe/query_derived_composites.py:_epc_mvn; explicit equipped offset and enabled UWs", mvn_period, "ep_proxy_unverified")
+rule("mvn.period", "gt.period bh.period dw.period gt.enabled bh.enabled dw.enabled mvn.enabled mvn.offset", "s", "kb/modules/contracts/module-unique-runtime-semantics.md; explicit equipped offset, enabled UWs and EP rounding proxy", mvn_period, "ep_proxy_unverified")
 rule("gcomp.mean_clock_rate", "gcomp.reduction package.chance_pct wave.seconds", "x", "mathematical expected clock advance; one package opportunity per supplied interval", package_clock_rate, "conditional_model")
 rule("gt.effective_period", "gt.period gt.enabled mvn.period gcomp.mean_clock_rate", "s", "conditional deterministic mean-clock proxy; not a stochastic activation forecast", lambda p, e, m, g: where(e > 0, where(m > 0, m, p) / g, 0.), "conditional_model")
 rule("bh.effective_period", "bh.period bh.enabled mvn.period gcomp.mean_clock_rate", "s", "conditional deterministic mean-clock proxy; not a stochastic activation forecast", lambda p, e, m, g: where(e > 0, where(m > 0, m, p) / g, 0.), "conditional_model")

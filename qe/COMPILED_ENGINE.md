@@ -1,6 +1,6 @@
-# Compiled mechanics engine: isolated rebuild, tranches 1–14
+# Compiled mechanics engine rebuild
 
-**Status:** experimental runtime, not a full game-mechanics engine or a replacement for current main. This branch deliberately does not change legacy QE, simulator or app output. Do not use its proxy outputs as verified gameplay predictions.
+**Draft status.** The compiled rebuild now shares two configured timing rules with the existing stats path. Full game-mechanics coverage, independent gameplay validation and product cutover remain open.
 
 ## Objective
 
@@ -331,3 +331,29 @@ Use this order for dependent work. Run evidence collection and legacy regression
 | 8 | **Coverage, validation and speed.** Track each mechanic and runtime consumer by game version, source, status and uncovered conditions. Freeze a held-out validation set. Benchmark cold load, incremental scalar, full scalar, distinct batches and event/run execution on representative builds. | Every in-scope mechanic has a known owner, executable rule or explicit gap, and a named check. Arithmetic paths agree across incremental/full/batch. Game accuracy and runtime targets are declared before acceptance on the same hardware and workload. |
 | 9 | **Regression and cutover.** Diagnose the inherited IDS and legacy failures. Prove legacy behavior that must be preserved, migrate callers through a stable calculation API, and prepare cutover as a separate approval decision. | A named supported regression suite passes, intentional differences are documented against independent evidence, and the user approves release. |
 | 10 | **Downstream features.** Build run prediction, upgrade comparisons, optimisation and UI against the accepted mechanics API. | Each feature has its own validation and performance gates. Recommendations trace back to versioned mechanics and scenario assumptions. |
+
+
+## Configured timing in the existing stats workflow (2026-12-09)
+
+The compiled model and QE now use the same Chrono Field slow cap. The normal
+stats command publishes the configured MVN period from the selected Core
+effect and owned GT, BH and DW cooldowns. The EP economy helper uses the same
+whole-second rounding function with its existing inputs. GT, BH and DW
+individual configured cooldowns remain available with source contributors.
+MVN assumes all owned participating weapons are enabled in the configured
+loadout. Actual enablement, package-driven phase, overlap and wave outcomes
+still require observation.
+
+The sanitized IDS test runs the CLI for Farming and Tourney in both stats
+states. It checks the 53.5 s CF duration, 60/46.5 s cooldowns and 85/90% slow
+respectively. A 120 to 130 s GT base cooldown change moves the Farming sync
+proxy from 70 to 74 s. Rend 1.8.12 confirmed the source stone-track values
+on 9 December. The fixture supplies synthetic module rows and reproduces
+the prior Rend-based configured anchors.
+
+The full suite reproduced the same 250 unsuccessful test IDs as the
+preceding draft. The checked-in IDS export still fails parser schema
+validation because it lacks the mandatory standalone Relics section. The
+next migration should reconcile the current export to the parser before
+using the stats workflow as a live account check. Continue with observed
+clock and phase validation before timing becomes an input to wave forecasts.
