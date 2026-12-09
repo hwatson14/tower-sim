@@ -259,7 +259,41 @@ def _modules(saved: dict, slots: dict, copies: dict, preset_id: int) -> tuple[di
     return systems, selected, inventory
 
 
-def _bot_state(saved: dict) -> tuple[list, dict, dict, dict]:
+def _bot_range_ladders(captures: dict) -> dict[str, dict[int, float]]:
+    catalog = _index([
+        row for key, response in captures.items() if key.startswith('catalog_bot_')
+        for row in response['results']
+    ], 'key')
+    ladders = {}
+    for name, row in catalog.items():
+        track = row['entry']['tracks']['Range']
+        if row['domain'] != 'bot' or track['effectBasis'] != 'base':
+            raise ValueError(f'Rend bot range catalog must provide base range for {name}.')
+        levels = _index(track['levels'], 'level')
+        if any(r['effectUnit'] != 'meters' for r in levels.values()):
+            raise ValueError(f'Unexpected Rend range unit for {name}.')
+        ladders[name] = {_level(n): _number(r['effectValue']) for n, r in levels.items()}
+    return ladders
+
+
+def _vault_bot_range(captures: dict) -> dict[str, float]:
+    """Read the account-level flat Bot Range effect from the matching catalog row."""
+    if 'vault' not in captures or 'catalog_vault' not in captures:
+        return {}
+    node = 'harmony.bots.botRange'
+    level = captures['vault']['data']['v29']['levels'].get(node)
+    if level is None or _level(level) == 0:
+        return {}
+    row = _index(captures['catalog_vault']['results'], 'key')[node]
+    track = row['entry']['tracks']['default']
+    effect = _index(track['levels'], 'level')[level]
+    match = re.fullmatch(r'\+(\d+(?:\.\d+)?)m', effect['effectDisplay'])
+    if row['domain'] != 'vaultTree' or track['effectBasis'] != 'as-displayed' or not match:
+        raise ValueError('Rend Vault Bot Range requires an explicit flat distance in metres.')
+    return {'Bot Range': _number(float(match[1]))}
+
+
+def _bot_state(saved: dict, range_ladders: dict[str, dict[int, float]]) -> tuple[list, dict, dict, dict]:
     owned, levels, tracks = {}, {}, {}
     for row in _index(saved['bots'], 'name').values():
         name = row['name']
@@ -274,7 +308,14 @@ def _bot_state(saved: dict) -> tuple[list, dict, dict, dict]:
             label = 'Damage R.' if key == 'Damage Reduction' else key
             level = _level(component['level'])
             levels[name][label] = level
-            tracks[name].append(BotUpgradeSnapshot(name, label, level, None, None, 'Rend::botPresets'))
+            if key == 'Range' and owned[name] and range_ladders:
+                try:
+                    value = range_ladders[name][level]
+                except KeyError as exc:
+                    raise ValueError(f'Rend bot range catalog lacks {name} level {level}.') from exc
+                tracks[name].append(BotUpgradeSnapshot(name, label, level, value, 'm', 'Rend::catalog_bot_range'))
+            else:
+                tracks[name].append(BotUpgradeSnapshot(name, label, level, None, None, 'Rend::botPresets'))
     return [name for name, unlocked in owned.items() if unlocked], owned, levels, tracks
 
 
@@ -348,6 +389,8 @@ def _load(path: Path, payload: dict) -> RendSnapshot:
             for v in row['values'] if v.get('basis') == 'base' and v.get('value') is not None
         ] for row in _entities(captures['guardians']) if row['meta'].get('equipped') is True
     }
+    range_ladders = _bot_range_ladders(captures)
+    vault = _vault_bot_range(captures)
     bot_presets = _index(captures['botPresets']['data']['presets'], 'id')
     module_presets = _index(captures['modulePresets']['data'], 'id')
     setups = {
@@ -360,17 +403,22 @@ def _load(path: Path, payload: dict) -> RendSnapshot:
                   'server_version': before['serverVersion'], 'catalog_version': catalog['catalogVersion'],
                   'game_version': catalog['gameVersion'], 'save_kind': before['source']['kind'],
                   'presets': selection, 'farming_tier': farming_tier,
-                  'unmapped_inputs': ['Vault effects', 'per-preset lab sliders', 'guardian preset selection',
-                                      'live UW enablement']}
+                  'applied_vault_effects': dict(vault),
+                  'unmapped_inputs': ['Vault combat stat stacking', 'per-preset lab sliders',
+                                      'guardian preset selection', 'live UW enablement']}
+    if not vault:
+        provenance['unmapped_inputs'].append('Vault Bot Range')
+    if not range_ladders:
+        provenance['unmapped_inputs'].append('Rend bot range ledgers')
     accounts = {}
     for name in PRESETS:
         systems, _, inventory = setups[name]
-        bots, bot_unlocks, bot_upgrades, bot_tracks = _bot_state(bot_presets[selection[name]['bots']])
+        bots, bot_unlocks, bot_upgrades, bot_tracks = _bot_state(bot_presets[selection[name]['bots']], range_ladders)
         accounts[name] = AccountState(
             ids_path=path, labs=labs, lab_adjusters={}, workshop=workshop,
             workshop_enhancements=TableSnapshot([], []), workshop_enhancement_tracks=enhancements,
             ultimate_weapons=weapons, uw_tracks=uw_tracks, uw_plus_tracks=uw_plus,
-            relics=relics, vault={}, bots=bots, bot_unlocks=bot_unlocks, bot_upgrades=bot_upgrades,
+            relics=relics, vault=vault, bots=bots, bot_unlocks=bot_unlocks, bot_upgrades=bot_upgrades,
             bot_upgrade_tracks=bot_tracks, guardians=TableSnapshot([], []), guardian_tracks=guardian_tracks,
             player_meta={'Tourney League': summary['league'], 'Farming Tier': f'Tier {farming_tier}'},
             tier_progression_waves=tier_records,

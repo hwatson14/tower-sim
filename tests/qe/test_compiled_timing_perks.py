@@ -6,7 +6,8 @@ from qe.compiled_catalog import Catalog
 from qe.compiled_modules import ModuleTables
 from qe.compiled_run_mechanics import perk
 from qe.compiled_timing import (Clock,PackageEvent,trace_clocks,overlap_seconds,time_weighted_multiplier,
-    sample_packages,periodic_active_seconds,trace_from_values,trace_shared_cooldowns,build_timing_model,TIMING_OUTPUTS)
+    sample_packages,periodic_active_seconds,trace_from_values,trace_shared_cooldowns,build_timing_model,TIMING_OUTPUTS,
+    compare_timing_observations)
 from qe.compiled_level_model import level,lab,uw
 from qe.compiled_composition import slot,ws
 
@@ -255,3 +256,25 @@ def test_explicit_package_reference_scenario():
     traces=trace_clocks(clocks,600,events,10)
     assert [traces[k].active_seconds for k in ('GT','BH','GB')]==[250,285,220]
     assert [overlap_seconds(traces[a],traces[b]) for a,b in [('GT','BH'),('GT','GB'),('BH','GB')]]==[150,110,105]
+
+def test_observed_timing_needs_synchronized_casts_and_active_windows():
+    traces = trace_clocks(
+        [Clock('gt', 10, 4, 10, True), Clock('bh', 12, 5, 12, True)],
+        40, [PackageEvent(8)], 3,
+    )
+    captures = {
+        'gt': {'casts': [8, 17, 27, 37], 'active_windows': [[8, 12], [17, 21], [27, 31], [37, 40]]},
+        'bh': {'casts': [9, 21, 33], 'active_windows': [[9, 14], [21, 26], [33, 38]]},
+    }
+    tolerance = {'timestamp_tolerance': 0.2, 'overlap_tolerance': 0.2}
+    report = compare_timing_observations(traces, captures, **tolerance)
+    assert report['status'] == 'match'
+    assert report['gt_bh_overlap']['observed_seconds'] == 4
+
+    shifted = captures | {'bh': {'casts': [10, 21, 33], 'active_windows': [[10, 15], [21, 26], [33, 38]]}}
+    report = compare_timing_observations(traces, shifted, **tolerance)
+    assert report['status'] == 'mismatch'
+    assert report['weapons']['bh']['casts']['max_absolute_error_seconds'] == 1
+    assert report['gt_bh_overlap']['absolute_error_seconds'] == 1
+    with pytest.raises(ValueError, match='explicitly cover'):
+        compare_timing_observations(traces, {'gt': captures['gt']}, **tolerance)

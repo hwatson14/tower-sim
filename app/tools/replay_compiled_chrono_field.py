@@ -7,17 +7,18 @@ from qe.compiled_complete_catalog import load_complete_rend_catalog
 from qe.compiled_module_account import bind_rend_build
 from qe.compiled_modules import ModuleTables, build_module_model
 from qe.compiled_timing import (
-    PackageEvent, build_timing_model, compile_chrono_field_replay, compile_no_perk_cooldowns,
+    PackageEvent, build_timing_model, compare_timing_observations, compile_chrono_field_replay, compile_no_perk_cooldowns,
     overlap_seconds, trace_chrono_field, trace_shared_cooldowns,
 )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('capture', type=Path, help='private JSON with arguments for bind_rend_build')
-    parser.add_argument('--enabled', required=True, choices=('yes', 'no'))
-    parser.add_argument('--first-due', type=float, required=True, help='explicit initial cooldown due time in game seconds')
-    parser.add_argument('--horizon', type=float, required=True)
+    parser.add_argument('capture', type=Path, help='private Rend loadout or timing observation JSON')
+    parser.add_argument('--compare-observed', action='store_true', help='compare one captured opening with explicit configured stats')
+    parser.add_argument('--enabled', choices=('yes', 'no'))
+    parser.add_argument('--first-due', type=float, help='explicit initial cooldown due time in game seconds')
+    parser.add_argument('--horizon', type=float)
     parser.add_argument('--package-time', type=float, action='append', default=[])
     parser.add_argument('--ally-package-time', type=float, action='append', default=[])
     parser.add_argument('--package-reduction', type=float, help='override the saved reduction for a controlled scenario')
@@ -26,6 +27,17 @@ def main():
     args = parser.parse_args()
 
     case = json.loads(args.capture.read_text(encoding='utf-8'))
+    if args.compare_observed:
+        if (args.enabled is not None or args.first_due is not None or args.horizon is not None
+                or args.package_time or args.ally_package_time
+                or args.package_reduction is not None or args.shared_phase is not None):
+            parser.error('Observation mode reads all timing inputs from the capture.')
+        comparison = _compare_opening(case)
+        print(json.dumps(comparison, indent=2))
+        return 0 if comparison['status'] == 'match' else 1
+    if args.enabled is None or args.first_due is None or args.horizon is None:
+        parser.error('Replay mode requires --enabled, --first-due and --horizon.')
+
     catalog = load_complete_rend_catalog('kb/global-rules/tables')
     tables = ModuleTables.load('kb/modules/tables/compiled-module-mechanics-v1.8.4.json')
     snapshot = bind_rend_build(catalog, tables, **case)
@@ -63,6 +75,25 @@ def main():
     print(json.dumps(result, indent=2))
 
 
+def _compare_opening(case):
+    if case['time_base'] != 'game_seconds':
+        raise ValueError('Compare a synchronized opening on the game clock.')
+    if case['evidence'] not in ('recorded_game', 'synthetic'):
+        raise ValueError('Label the capture evidence as recorded_game or synthetic.')
+    packages = [PackageEvent(event['time'], event['kind']) for event in case['packages']]
+    if any(event.time >= case['horizon'] for event in packages):
+        raise ValueError('Observed packages must fall inside the trace horizon.')
+    traces = trace_shared_cooldowns(case['stats'], case['first_due'], case['horizon'], packages)
+    result = compare_timing_observations(
+        traces, case['observed'],
+        timestamp_tolerance=case['timestamp_tolerance'],
+        overlap_tolerance=case['overlap_tolerance'],
+    )
+    if case['stats']['gcomp.reduction'] > 0 and not any(event.kind == 'regular' for event in packages):
+        result['status'] = 'insufficient_events'
+    return {'preset': case['preset'], 'evidence': case['evidence'], 'package_count': len(packages), **result}
+
+
 def _trace_result(trace):
     return {'casts': trace.casts.tolist() if trace else [],
             'active_windows': trace.windows.tolist() if trace else [],
@@ -71,4 +102,4 @@ def _trace_result(trace):
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

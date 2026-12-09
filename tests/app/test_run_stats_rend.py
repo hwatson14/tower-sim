@@ -53,7 +53,7 @@ def _snapshot():
             weapon('Death Wave', {'Cooldown': 100}),
         ]),
         'workshopPresets': section([
-            {'id': key, 'attack': [], 'defense': [], 'utility': [], 'workshopPlus': []}
+            {'id': key, 'attack': [{'name': 'Range', 'level': 0}], 'defense': [], 'utility': [], 'workshopPlus': []}
             for key in (1, 2)
         ]),
         'cards': section({
@@ -61,8 +61,13 @@ def _snapshot():
             'cardSlots': [], 'currentGemSlots': 19, 'currentVaultSlots': 0,
         }),
         'modulePresets': section([]),
-        'botPresets': section({'presets': [{'id': i, 'bots': []} for i in (1, 2)]}),
-        'relics': section({'bonuses': []}),
+        'botPresets': section({'presets': [
+            {'id': i, 'bots': [{'name': 'Golden Bot', 'unlocked': i == 1,
+                               'components': {'Range': {'level': 20 if i == 1 else 0}}}]}
+            for i in (1, 2)
+        ]}),
+        'relics': section({'bonuses': [{'name': 'Bot Range Bonus', 'value': 12, 'unit': 'm'}]}),
+        'vault': section({'v29': {'levels': {'harmony.bots.botRange': 2, 'power.attack.damage': 1}}}),
         'relicThemes': section({'theme': {'multiplier': 1}}),
         'guardians': entities([]),
         'tierRecords': section({'perTier': []}),
@@ -71,6 +76,24 @@ def _snapshot():
     }
     for domain in ('attack', 'defense', 'utility', 'workshopPlus'):
         captures['catalog_' + domain] = captured | {'results': []}
+    captures['catalog_attack']['results'].append({
+        'key': 'Range', 'catalogVersion': 'test', 'gameVersion': 1,
+        'entry': {'tracks': {'default': {'maxLevel': 79}}},
+    })
+    captures['catalog_bot_0'] = captured | {'results': [{
+        'key': 'Golden Bot', 'domain': 'bot', 'catalogVersion': 'test', 'gameVersion': 1,
+        'entry': {'tracks': {'Range': {
+            'effectBasis': 'base',
+            'levels': [{'level': 20, 'effectValue': 60, 'effectUnit': 'meters'}],
+        }}},
+    }]}
+    captures['catalog_vault'] = captured | {'results': [{
+        'key': 'harmony.bots.botRange', 'domain': 'vaultTree', 'catalogVersion': 'test', 'gameVersion': 1,
+        'entry': {'tracks': {'default': {
+            'effectBasis': 'as-displayed',
+            'levels': [{'level': 2, 'effectDisplay': '+4m'}],
+        }}},
+    }]}
     choices = {
         'Farming': {'workshop': 1, 'cards': 2, 'modules': 6, 'bots': 1},
         'Tourney': {'workshop': 2, 'cards': 4, 'modules': 7, 'bots': 2},
@@ -120,6 +143,12 @@ def test_rend_is_the_default_stats_source(tmp_path, monkeypatch):
         assert farming[slow]['final_value'] == 70
         assert tourney[slow]['final_value'] == 85
         assert any(c.get('provenance_ref') == 'Rend::UWs' for c in tourney[slow]['contributors'])
+        assert farming['state::bot.golden.range_m']['final_value'] == 60
+        assert tourney['state::bot.golden.range_m']['final_value'] == 0
+        assert farming['state::bot.global.range_bonus_m']['final_value'] == 16
+        tower_range = farming['state::tower.range_m']['final_value']
+        assert farming['state::bot.golden.effective_range_m']['final_value'] == pytest.approx(76 * 1.33 * tower_range / 69.5)
+    assert diagnostics['account_source']['applied_vault_effects'] == {'Bot Range': 4}
 
 
 def test_rend_refuses_mixed_save_and_preset(tmp_path):

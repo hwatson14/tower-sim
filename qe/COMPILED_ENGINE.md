@@ -389,3 +389,40 @@ stats session and uses the same QE and timing paths as IDS. TowerSim uses base
 catalog values for configured timing. Live UW toggles, package clocks, per-preset
 guardian/sliders and Vault effects require additional evidence or mapping.
 Game-observed timing remains the prerequisite for forecast validation.
+
+## Bot Range and opening-trace validation
+
+A Rend snapshot may also include `catalog_bot_*` batches for the saved bots'
+Range tracks, plus the `vault` account section and `catalog_vault` batch for
+`harmony.bots.botRange`. Use matching catalog versions, selected preset levels
+and the same save bracket. The stats command applies the resolved flat Vault
+distance once in the shared range row. The named bot range remains the bare
+medal value. Resolved direct effective-range overrides take precedence, and an
+owned bot with a missing range input stays unresolved. Unverified Vault
+combat stacking remains outside this change.
+
+Compare a recorded opening with the existing replay command:
+
+```sh
+python -m app.tools.replay_compiled_chrono_field capture.json --compare-observed
+```
+
+The private comparison capture contains `preset`, `evidence` (`recorded_game`
+or `synthetic`), `time_base` (`game_seconds`), `horizon`, `first_due`, `stats`,
+`packages`, `observed`, `timestamp_tolerance` and `overlap_tolerance`.
+Use a common run-start origin. `stats` takes the same GT/BH/CF/DW period,
+duration and activation keys as the shared clock replay. It takes explicit
+`mvn.period` and `gcomp.reduction` values and cap or tier adjustments must
+already be represented in the supplied configured inputs. Use `first_due`
+for each enabled weapon's initial natural due time before package acceleration.
+For `packages`, supply one `time` and `kind` (`regular` or `ally`) per
+observed pickup. For `observed`, supply `casts` and `active_windows` for
+every enabled weapon. Clip active windows to the opening horizon and merge
+touching or overlapping windows. Death Wave compares casts only and uses
+an empty window list. The supplied tolerances are in game seconds.
+
+The comparison reports observed and modeled counts, maximum cast and window-edge
+errors, and GT/BH overlap duration. Missing weapon evidence, a mismatch, or
+insufficient events produce a nonzero exit. A synthetic match is a model test.
+Use separate real recordings for Farming and Tournament before relying on the
+timing for wave forecasts.

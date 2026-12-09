@@ -1403,6 +1403,10 @@ def compile_stat_inputs(
     scenario_context: Mapping[str, Any] | None = None,
 ) -> List[StatInput]:
     preset = preset_name or account_state.default_preset
+    rend_source = getattr(account_state, 'source_kind', 'IDS') == 'Rend'
+    # Rend provides each bot's bare ladder value. The shared range term is added
+    # by the effective-range publisher. Preserve the legacy IDS row contract.
+    bot_range_destinations = BOT_RANGE_CANONICALS[:1] if rend_source else BOT_RANGE_CANONICALS
     active_perk_preset = getattr(account_state, 'active_perk_preset', None)
     perk_preset_namespace_class = getattr(account_state, 'perk_preset_namespace_class', 'canonical')
     bound = bind_preset_family(
@@ -1957,7 +1961,7 @@ def compile_stat_inputs(
         if value is None:
             continue
         if slug_text(name) == 'bot range':
-            for dest in BOT_RANGE_CANONICALS:
+            for dest in bot_range_destinations:
                 row = StatInput(stat_name=name, source_family='relic', source_name=name, value=value, value_type='resolved_value', stage='account_state', provenance='IDS::Relics')
                 bind_destination(row, dest, canonical_stats, note='kb_bot_range_relic_promoted')
                 _append(out, row)
@@ -2000,7 +2004,7 @@ def compile_stat_inputs(
     # Vault: preserve exact scalar values and unlock booleans.
     for name, value in account_state.vault.items():
         if slug_text(name) == 'bot range':
-            for dest in BOT_RANGE_CANONICALS:
+            for dest in bot_range_destinations:
                 row = StatInput(stat_name=name, source_family='vault', source_name=name, value=value, value_type='resolved_value', stage='account_state', provenance='IDS::Vault')
                 bind_destination(row, dest, canonical_stats, note='kb_bot_range_vault_promoted')
                 _append(out, row)
@@ -2181,7 +2185,9 @@ def compile_stat_inputs(
             value = resolved if resolved is not None else (ids_resolved_value if ids_resolved_value is not None else level)
             value_type = 'resolved_value' if (resolved is not None or ids_resolved_value is not None) else 'level'
             notes = (
-                'manual_bot_track_value_override'
+                'rend_bot_base_range_from_catalog'
+                if track_source == 'Rend::catalog_bot_range'
+                else 'manual_bot_track_value_override'
                 if manual_value
                 else 'kb_bot_track_resolved'
                 if resolved is not None
@@ -2649,7 +2655,7 @@ def compile_stat_inputs(
                 main_value = float(mod.stat) if mod.stat is not None else None
             except (ValueError, TypeError):
                 main_value = None
-            if getattr(account_state, 'source_kind', 'IDS') == 'Rend':
+            if rend_source:
                 main_value = module_main_effect_multiplier(slot_type, mod.rarity, mod.level)
             if mod.stat is not None or main_value is not None:
                 if role == 'assist' and assist_level is not None and assist_multiplier_eff is not None:
@@ -2841,7 +2847,7 @@ def compile_stat_inputs(
                     _set_row_field(row, 'contributor_id', _make_instance_contributor_id(row.contributor_id, source_name=mod_name, role=role, sub_name=sub.name))
                 _append(out, row)
 
-    if getattr(account_state, 'source_kind', 'IDS') == 'Rend':
+    if rend_source:
         for row in out:
             if str(row.provenance).startswith('IDS::'):
                 _set_row_field(row, 'provenance', row.provenance.replace('IDS::', 'Rend::', 1))

@@ -295,6 +295,63 @@ def trace_shared_cooldowns(values, first_due, horizon, packages):
     return trace_from_values(values, first_due, horizon, packages, additional_clocks=additional)
 
 
+def compare_timing_observations(traces, observations, *, timestamp_tolerance, overlap_tolerance):
+    """Compare one synchronized opening against its supplied cast and window observations."""
+    timestamp_tolerance = _finite(timestamp_tolerance, 'timestamp tolerance')
+    overlap_tolerance = _finite(overlap_tolerance, 'overlap tolerance')
+    if set(traces) != set(observations) or not {'gt', 'bh'}.issubset(traces):
+        raise ValueError('observations must explicitly cover each traced weapon, including GT and BH')
+
+    reports = {}
+    observed_traces = {}
+    for name, expected in traces.items():
+        row = observations[name]
+        casts = np.asarray(row['casts'], dtype=float)
+        if casts.ndim != 1 or not np.isfinite(casts).all() or np.any(casts < 0) or np.any(casts >= expected.horizon) or np.any(np.diff(casts) < 0):
+            raise ValueError(f'{name} cast timestamps must be sorted inside the trace horizon')
+        windows = np.asarray(row['active_windows'], dtype=float)
+        if not windows.size:
+            windows = np.empty((0, 2))
+        if (
+            windows.ndim != 2 or windows.shape[1] != 2 or not np.isfinite(windows).all()
+            or np.any(windows[:, 0] < 0) or np.any(windows[:, 1] > expected.horizon)
+            or np.any(windows[:, 1] <= windows[:, 0]) or np.any(windows[1:, 0] <= windows[:-1, 1])
+        ):
+            raise ValueError(f'{name} active windows must be clipped, positive and merged')
+        observed_traces[name] = ClockTrace(expected.clock, expected.horizon, casts, windows)
+        reports[name] = {
+            'casts': _timing_difference(expected.casts, casts, timestamp_tolerance),
+            'window_edges': _timing_difference(expected.windows, windows, timestamp_tolerance),
+        }
+
+    expected_seconds = overlap_seconds(traces['gt'], traces['bh'])
+    observed_seconds = overlap_seconds(observed_traces['gt'], observed_traces['bh'])
+    error = abs(expected_seconds - observed_seconds)
+    enough_events = all(observed_traces[name].cast_count > 0 for name in ('gt', 'bh'))
+    within_tolerance = (
+        error <= overlap_tolerance
+        and all(check['within_tolerance'] for report in reports.values() for check in report.values())
+    )
+    return {
+        'status': ('match' if within_tolerance else 'mismatch') if enough_events else 'insufficient_events',
+        'weapons': reports,
+        'gt_bh_overlap': {'observed_seconds': observed_seconds, 'modeled_seconds': expected_seconds,
+                          'absolute_error_seconds': error, 'tolerance_seconds': overlap_tolerance},
+    }
+
+
+def _timing_difference(modeled, observed, tolerance):
+    comparable = modeled.shape == observed.shape
+    error = float(np.max(np.abs(modeled - observed), initial=0.)) if comparable else None
+    return {
+        'observed_count': len(observed),
+        'modeled_count': len(modeled),
+        'max_absolute_error_seconds': error,
+        'tolerance_seconds': tolerance,
+        'within_tolerance': comparable and error <= tolerance,
+    }
+
+
 def build_timing_model(catalog,tables):
     """Fast vectorized finite-horizon no-package coverage in the same DAG.
 

@@ -738,7 +738,8 @@ _QUERY_DERIVED_REPLACEABLE_SURFACES = frozenset({
 
 
 def _query_derived_can_replace(name: str, existing: StatRow) -> bool:
-    if isinstance(existing.schema, dict) and existing.schema.get('resolver') == 'query_derived_composites':
+    schema = getattr(existing, 'schema', None)
+    if isinstance(schema, dict) and schema.get('resolver') == 'query_derived_composites':
         return True
     return name in _QUERY_DERIVED_REPLACEABLE_SURFACES
 
@@ -857,24 +858,36 @@ def _publish_effective_bot_ranges(rows: Dict[str, StatRow]) -> None:
         raw_surface = f'state::bot.{bot_name}.range_m'
         effective_surface = f'state::bot.{bot_name}.effective_range_m'
         existing = rows.get(effective_surface)
-        if existing is not None and existing.status == 'resolved':
+        if existing is not None and existing.status == 'resolved' and not _query_derived_can_replace(effective_surface, existing):
+            # Explicit runtime overrides have already provided the effective range.
             continue
         if existing is not None:
             rows.pop(effective_surface, None)
-        raw_range_m = _get(rows, raw_surface)
+        raw_range_m = _get(rows, raw_surface, math.nan)
+        owned_row = _row(rows, owned_surface)
         bot_owned = _bool(rows, [owned_surface], default=True)
-        effective_range_m = (raw_range_m + global_range_bonus_m) * tower_amplification if bot_owned and tower_amplification > 0.0 else 0.0
+        contributors = [
+            _contributor(rows, owned_surface, effective_surface),
+            _contributor(rows, raw_surface, effective_surface),
+            _contributor(rows, 'state::bot.global.range_bonus_m', effective_surface),
+            _contributor(rows, 'state::tower.range_m', effective_surface),
+        ]
+        if owned_row is not None and bot_owned and (not math.isfinite(raw_range_m) or tower_amplification <= 0):
+            _publish_unresolved(
+                rows, effective_surface, 'distance', contributors,
+                'An owned bot requires a resolved base range and positive tower range.',
+            )
+            continue
+        effective_range_m = (
+            (raw_range_m + global_range_bonus_m) * tower_amplification
+            if bot_owned and math.isfinite(raw_range_m) and tower_amplification > 0.0 else 0.0
+        )
         _publish(
             rows,
             effective_surface,
             effective_range_m,
             'distance',
-            [
-                _contributor(rows, owned_surface, effective_surface),
-                _contributor(rows, raw_surface, effective_surface),
-                _contributor(rows, 'state::bot.global.range_bonus_m', effective_surface),
-                _contributor(rows, 'state::tower.range_m', effective_surface),
-            ],
+            contributors,
             'QE-published effective bot range from bot owned flag, raw bot range + shared flat bonus, amplified by tower range per sanctioned KB formula.',
         )
 
