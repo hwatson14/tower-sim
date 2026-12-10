@@ -21,6 +21,7 @@ from qe.compat.legacy_surface_ids import (
     legacy_runtime_surface_id as _compat_runtime,
     to_legacy_surface_id as _compat_to_legacy_surface_id,
 )
+from qe.compiled_mechanics import chrono_field_slow_cap
 from qe.contracts import normalize_surface_id_to_contract, to_v2_surface_id
 from qe.models import BoundStatInputs, StateIdentity, StateIdentityBinding, compile_stat_inputs_with_identity
 from qe.consumer_registry import load_consumer_bundle_definitions, resolve_consumer_bundle
@@ -812,7 +813,10 @@ def _resolve_bucket(
         if destination_id in additive_scalar_uw:
             return _sum_rows('uw', 'lab', 'module_substat', 'perk'), 'resolved', 'UW additive scalar composition resolved from unified mechanic bucket.', schema
         if destination_id in additive_pct_uw:
-            return _sum_rows('uw', 'lab', 'module_substat', 'perk'), 'resolved', 'UW additive percentage composition resolved from unified mechanic bucket.', schema
+            value = _sum_rows('uw', 'lab', 'module_substat', 'perk')
+            if destination_id == 'uw.chrono_field.slow_pct':
+                return chrono_field_slow_cap(value), 'resolved', 'Chrono Field slow capped at 90% after stone and module contributions.', schema
+            return value, 'resolved', 'UW additive percentage composition resolved from unified mechanic bucket.', schema
         if destination_id in additive_count_uw:
             return float(int(_sum_rows('uw', 'lab', 'module_substat', 'perk'))), 'resolved', 'UW integer-count composition resolved from unified mechanic bucket.', schema
         value, status, notes = _safe_single_or_uniform_resolution(destination_object_type, destination_id, contributors)

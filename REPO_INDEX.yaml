@@ -198,6 +198,11 @@ input:
     status: active_candidate
     layer: input/
 
+  input/rend_snapshot.py:
+    status: active_candidate
+    layer: input/
+    reason: Validated Rend snapshot adapter for the run_stats draft.
+
   input/runtime_state.py:
     status: active_candidate
     layer: input/

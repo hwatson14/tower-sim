@@ -68,6 +68,15 @@ The active scope for this version is:
 
 This is broader than “finish Workshop” and narrower than “finish the whole platform”.
 
+**Approved sequencing on the compiled rebuild draft (2026-12-09)**
+
+The rebuild validates mechanics through the existing stats entry point before any
+UI cutover. The first migration covers configured Chrono Field and GT/BH/DW
+timing, including the modeled MVN period. Use a versioned Rend snapshot as the
+stats command's primary account source and retain explicit IDS compatibility.
+The Streamlit product scope above continues to govern release acceptance. The rebuild remains in draft while
+runtime coverage, game observation and full-suite evidence are incomplete.
+
 ### 0.2 Why v49 exists
 
 **Verified-live + Decision**

@@ -2609,6 +2609,14 @@ nodes:
     verification_status: verified
     blocker_reason: ''
     notes: Spotlight count consumed by eEcon coverage.
+  - node_id: derived::timing.mvn_configured_period_seconds
+    node_kind: surface
+    family_ids: [derived_v1]
+    is_publishable: true
+    publication_relevance: support_publishable
+    verification_status: analysis_provisional
+    blocker_reason: In-game rounding and activation phases have not been observed.
+    notes: Configured MVN period using the shared whole-second EP rounding proxy.
   - node_id: support_surface::timing.wave_duration_seconds_effective
     node_kind: support_surface
     family_ids: [timing_tournament_no_perks, timing_farm_with_perks, timing_scenario_probe]
@@ -4364,6 +4372,55 @@ edges:
     publication_relevance: publishable_path
     verification_status: verified
     notes: Recovery Package Chance card affects package chance pct.
+  - upstream_node_id: state::module.multiverse_nexus.synced_uw_cooldown_offset_s
+    downstream_node_id: derived::timing.mvn_configured_period_seconds
+    invalidation_semantics: recompute_downstream
+    mutation_classes: [module_assertions, assist_slot_choice]
+    publication_relevance: support_only
+    verification_status: analysis_provisional
+    notes: The selected Core determines the sync offset.
+  - upstream_node_id: state::uw.golden_tower.owned
+    downstream_node_id: derived::timing.mvn_configured_period_seconds
+    invalidation_semantics: recompute_downstream
+    mutation_classes: [account_state]
+    publication_relevance: support_only
+    verification_status: analysis_provisional
+    notes: Owned Golden Tower participates in configured sync.
+  - upstream_node_id: state::uw.black_hole.owned
+    downstream_node_id: derived::timing.mvn_configured_period_seconds
+    invalidation_semantics: recompute_downstream
+    mutation_classes: [account_state]
+    publication_relevance: support_only
+    verification_status: analysis_provisional
+    notes: Owned Black Hole participates in configured sync.
+  - upstream_node_id: state::uw.death_wave.owned
+    downstream_node_id: derived::timing.mvn_configured_period_seconds
+    invalidation_semantics: recompute_downstream
+    mutation_classes: [account_state]
+    publication_relevance: support_only
+    verification_status: analysis_provisional
+    notes: Owned Death Wave participates in configured sync.
+  - upstream_node_id: state::uw.golden_tower.base_cooldown_seconds
+    downstream_node_id: derived::timing.mvn_configured_period_seconds
+    invalidation_semantics: recompute_downstream
+    mutation_classes: [module_assertions, assist_slot_choice, account_state]
+    publication_relevance: support_only
+    verification_status: analysis_provisional
+    notes: Configured Golden Tower cooldown contributes to the mean.
+  - upstream_node_id: state::uw.black_hole.base_cooldown_seconds
+    downstream_node_id: derived::timing.mvn_configured_period_seconds
+    invalidation_semantics: recompute_downstream
+    mutation_classes: [module_assertions, assist_slot_choice, account_state]
+    publication_relevance: support_only
+    verification_status: analysis_provisional
+    notes: Configured Black Hole cooldown contributes to the mean.
+  - upstream_node_id: state::uw.death_wave.cooldown_seconds
+    downstream_node_id: derived::timing.mvn_configured_period_seconds
+    invalidation_semantics: recompute_downstream
+    mutation_classes: [module_assertions, assist_slot_choice, account_state]
+    publication_relevance: support_only
+    verification_status: analysis_provisional
+    notes: Configured Death Wave cooldown contributes to the mean.
   - upstream_node_id: source_input::module:Galaxy Compressor Assist
     downstream_node_id: support_surface::timing.gcomp_cooldown_reduction_seconds
     invalidation_semantics: recompute_downstream
