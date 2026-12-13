@@ -1,0 +1,47 @@
+name: TowerSDK source audit (isolated)
+on:
+  push:
+    branches: [rebuild/compiled-mechanics-engine]
+    paths:
+      - 'app/tools/audit_towersdk.mjs'
+      - 'qe/compiled_sdk_wave.py'
+      - 'app/tools/validate_sdk_wave.py'
+      - 'kb/enemies/tables/sdk-wave-profile-v4.0.0.json'
+      - 'tests/qe/test_compiled_sdk_wave.py'
+      - '.github/workflows/towersdk-source-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned public SDK (no lifecycle scripts)
+        run: |
+          mkdir -p "${RUNNER_TEMP}/tower-sdk-audit"
+          npm install --prefix "${RUNNER_TEMP}/tower-sdk-audit" --ignore-scripts --no-audit --no-fund --save-exact --registry=https://registry.npmjs.org @beardedunicorn/thetowersdk@4.0.0
+          npm view @beardedunicorn/thetowersdk@4.0.0 version dist.integrity gitHead --json --registry=https://registry.npmjs.org
+      - name: Compare catalogs and enemy curves
+        run: |
+          export TOWERSIM_SDK_ROOT="${RUNNER_TEMP}/tower-sdk-audit"
+          node app/tools/audit_towersdk.mjs "${RUNNER_TEMP}/tower-sdk-result"
+          cp "${TOWERSIM_SDK_ROOT}/package-lock.json" "${RUNNER_TEMP}/tower-sdk-result/"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify Python wave formula against actual SDK vectors
+        run: |
+          python -m pip install numpy==2.3.5
+          python -m app.tools.validate_sdk_wave "${RUNNER_TEMP}/tower-sdk-result"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tower-sdk-source-audit
+          path: ${{ runner.temp }}/tower-sdk-result/
+          retention-days: 30

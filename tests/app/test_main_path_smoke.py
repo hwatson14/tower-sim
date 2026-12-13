@@ -1,6 +1,9 @@
 """App main-path smoke tests."""
 from __future__ import annotations
 
+import csv
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -519,3 +522,93 @@ def test_run_stats_main_threads_final_tracker_cph_approvals(monkeypatch):
         "approve_integrals": True,
         "approve_validation": True,
     }
+
+
+def _write_timing_ids(path: Path, gt_cooldown: int, gt_level: int) -> None:
+    """Minimal supported IDS shape with public timing anchors and synthetic loadout rows."""
+    from input.ids_parser import SECTION_SPECS
+
+    module_rows = [
+        ['Assist Slot', 'True', '141'],
+        ['Rarity Cap', 'Ancestral'],
+        ['Multiplier Cap', '0.30'],
+        ['Substat Cap', '0.35'],
+        ['Modules'],
+        ['Farming'], ['Primary Slot', 'Multiverse Nexus'], ['Assist Slot', 'Primordial Collapse'],
+        ['Tourney'], ['Primary Slot', 'Dimension Core'], ['Assist Slot', 'Om Chip'],
+        ['Milestone'], ['Primary Slot', 'Dimension Core'],
+        ['Preset 4'], ['Primary Slot', 'Dimension Core'], ['Preset 5'],
+        ['Dimension Core'], ['Rarity', 'Level', 'Stat'], ['Ancestral', '161', '5.0'],
+        ['Chrono Field - Cooldown', '', '-10'], ['Chrono Field - Speed Reduction', '', '15%'],
+        ['Om Chip'], ['Rarity', 'Level', 'Stat'], ['Ancestral', '141', '4.0'],
+        ['Chrono Field - Cooldown', '', '-10'], ['Chrono Field - Duration', '', '10'],
+        ['Chrono Field - Speed Reduction', '', '15%'],
+        ['Multiverse Nexus'], ['Rarity', 'Level', 'Stat'], ['Ancestral', '161', '5.0'],
+        ['Chrono Field - Speed Reduction', '', '15%'], ['Golden Tower - Cooldown', '', '-12'],
+        ['Death Wave - Cooldown', '', '-13'],
+        ['Primordial Collapse'], ['Rarity', 'Level', 'Stat'], ['Ancestral', '141', '4.0'],
+        ['Chrono Field - Duration', '', '10'], ['Golden Tower - Cooldown', '', '-12'],
+    ]
+    rows = [[''] * 83 for _ in range(len(module_rows) + 1)]
+    for spec in SECTION_SPECS:
+        rows[0][spec.header_col] = spec.name
+    rows[1][:2] = ['Chrono Field Duration', '30']
+    rows[2][:2] = ['Golden Tower Duration', '20']
+
+    weapons = (
+        ('Chrono Field', (('Duration', 20, 15), ('Speed Reduction', 70, 10), ('Cooldown', 60, 12))),
+        ('Golden Tower', (('Bonus', 20, 13), ('Duration', 22, 7), ('Cooldown', gt_cooldown, gt_level))),
+        ('Black Hole', (('Size', 50, 9), ('Duration', 32, 17), ('Cooldown', 50, 15))),
+        ('Death Wave', (('Damage', 100, 9), ('Quantity', 3, 2), ('Cooldown', 100, 20))),
+    )
+    for start, (name, tracks) in enumerate(weapons):
+        row_start = 1 + start * 4
+        for index, (track, value, level) in enumerate(tracks):
+            rows[row_start + index][27:30] = [track, str(value), str(level)]
+        rows[row_start][25] = name
+        rows[row_start + 2][25] = 'True'
+        rows[row_start + 3][27] = 'UW+'
+
+    core_columns = 68
+    for row, entries in zip(rows[1:], module_rows, strict=True):
+        row[core_columns:core_columns + len(entries)] = entries
+    with path.open('w', encoding='utf-8', newline='') as handle:
+        csv.writer(handle).writerows(rows)
+
+
+@pytest.mark.parametrize(('gt_cooldown', 'gt_level', 'mvn_period'), [(120, 18, 70), (130, 17, 74)])
+def test_run_stats_configured_timing_from_ids(tmp_path: Path, gt_cooldown: int, gt_level: int, mvn_period: int):
+    ids_path, out = tmp_path / 'ids.csv', tmp_path / 'out'
+    _write_timing_ids(ids_path, gt_cooldown, gt_level)
+    result = subprocess.run(
+        [sys.executable, '-m', 'app.run_stats', '--ids', str(ids_path), '--out', str(out),
+         '--perk-mode', 'max_progression_policy', '--perk-state', 'off'],
+        cwd=ROOT, text=True, capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+    mvn_surface = 'derived::timing.mvn_configured_period_seconds'
+    for state in ('start_of_run', 'max_progression'):
+        artifact = json.loads((out / f'run_stats_query_rows_{state}.json').read_text(encoding='utf-8'))
+        for preset, cf_cooldown, cf_slow, gt_offset, dw_cooldown in (
+            ('Farming', 60, 85, -16.2, 87),
+            ('Tourney', 46.5, 90, 0, 100),
+        ):
+            rows = artifact[preset]['rows']
+            expected = {
+                'state::uw.chrono_field.duration_seconds': 53.5,
+                'state::uw.chrono_field.cooldown_seconds': cf_cooldown,
+                'state::uw.chrono_field.slow_pct': cf_slow,
+                'state::uw.golden_tower.base_duration_seconds': 42,
+                'state::uw.golden_tower.base_cooldown_seconds': gt_cooldown + gt_offset,
+                'state::uw.black_hole.base_duration_seconds': 32,
+                'state::uw.black_hole.base_cooldown_seconds': 50,
+                'state::uw.death_wave.cooldown_seconds': dw_cooldown,
+            }
+            if preset == 'Farming':
+                expected[mvn_surface] = mvn_period
+            else:
+                assert mvn_surface not in rows
+            for key, value in expected.items():
+                assert rows[key]['status'] == 'resolved', (preset, key)
+                assert rows[key]['final_value'] == pytest.approx(value), (preset, key)

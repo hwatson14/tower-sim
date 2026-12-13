@@ -37,6 +37,15 @@ The v49 Streamlit-first product scope remains the last completed product archite
 - meet the current-stage performance contract honestly
 - remove stale duplicate authority and residue where they undermine truth, speed, or blind maintainability
 
+### Compiled rebuild draft
+
+The v49 sequencing decision authorizes the configured timing migration through
+the existing stats command. Rend is the primary account input for this command.
+The snapshot binds the saved Workshop, card, module and bot IDs for each of
+Farming and Tourney. Explicit IDS remains available for compatibility and
+regression. Package event timing, overlap and wave prediction require separate
+validation before product cutover.
+
 ### Durable truths on the current baseline
 
 - ownership layering remains intact (`app -> advisors -> evaluators -> simulators -> qe -> input`)

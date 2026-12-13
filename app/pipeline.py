@@ -71,7 +71,7 @@ from app.display import (
 from input.loader import load_inputs
 from input.loader import MANUAL_INPUTS_PATH, write_perk_policy
 from input.run_tracker import summarize_run_tracker_csv
-from input.runtime_state import build_runtime_state
+from input.runtime_state import build_runtime_state, configure_runtime_state
 from qe.contracts import (
     load_section_layout_contract,
     normalize_surface_id_to_contract,
@@ -11433,25 +11433,34 @@ def save_perk_policy_override(
     }
 
 
-def _perk_policy_context(ids_raw, perk_policy: dict) -> tuple[dict, dict]:
+def _perk_policy_context(ids_raw, perk_policy: dict, *, rend_account=None) -> tuple[dict, dict]:
     policy = perk_policy or {}
     if 'policy_presets' in policy and not policy.get('_selected_policy_preset'):
         policy = _select_perk_policy(policy, None)
-    lab_rows = ids_raw.raw_sections.get('Labs', []) if ids_raw else []
-    labs = {}
-    for row in lab_rows:
-        if row and str(row[0]).strip():
-            try:
-                labs[str(row[0]).strip()] = int(float(str(row[1]).strip().replace(',', '')))
-            except Exception:
-                pass
-
+    if rend_account is None:
+        lab_rows = ids_raw.raw_sections.get('Labs', []) if ids_raw else []
+        labs = {}
+        for row in lab_rows:
+            if row and str(row[0]).strip():
+                try:
+                    labs[str(row[0]).strip()] = int(float(str(row[1]).strip().replace(',', '')))
+                except Exception:
+                    pass
+        first_perk_choice_level = _ids_player_value(ids_raw, 'First Perk Choice', 0)
+        ban_perks_capacity_ids = _ids_player_value(ids_raw, 'Ban Perks', 0)
+        perk_option_quantity = _ids_player_value(ids_raw, 'Perk Option Quantity', 0)
+        unlocked_ultimate_weapons = _ids_unlocked_ultimate_weapons(ids_raw)
+    else:
+        labs = rend_account.labs
+        first_perk_choice_level = labs.get('First Perk Choice', 0)
+        ban_perks_capacity_ids = labs.get('Ban Perks', 0)
+        perk_option_quantity = labs.get('Perk Option Quantity', 0)
+        unlocked_ultimate_weapons = sorted(
+            name for name, weapon in rend_account.ultimate_weapons.items() if weapon.unlocked == 'True'
+        )
     standard_perk_bonus_level = labs.get('Standard Perks Bonus', 0)
     tradeoff_bonus_level = labs.get('Improve Trade-off Perks', 0)
     target_wave = int(policy.get('target_wave', 50000) or 50000)
-    first_perk_choice_level = _ids_player_value(ids_raw, 'First Perk Choice', 0)
-    ban_perks_capacity_ids = _ids_player_value(ids_raw, 'Ban Perks', 0)
-    unlocked_ultimate_weapons = _ids_unlocked_ultimate_weapons(ids_raw)
     generated_policy_context: dict[str, object] = {}
     selected_policy_preset = str(policy.get('_selected_policy_preset') or '')
     policy_strategy = str(policy.get('strategy') or '').strip().lower()
@@ -11479,7 +11488,7 @@ def _perk_policy_context(ids_raw, perk_policy: dict) -> tuple[dict, dict]:
         'target_wave': target_wave,
         'waves_required_lab': int(labs.get('Waves Required', 0) or 0),
         'standard_perk_bonus': float(standard_perk_bonus_level) / 100.0,
-        'perk_option_quantity': _ids_player_value(ids_raw, 'Perk Option Quantity', 0),
+        'perk_option_quantity': perk_option_quantity,
         'ban_perks_capacity': max(ban_perks_capacity_ids, int(policy.get('_base_banned_perks_count', len(banned_names)) or 0)),
         'banned_perks': banned_names,
         'priority_order': configured_priority,
@@ -11505,7 +11514,7 @@ def _perk_policy_context(ids_raw, perk_policy: dict) -> tuple[dict, dict]:
     return payload, context
 
 
-def _build_max_progression_policy_perk_config(ids_raw, perk_policy: dict) -> tuple[dict, dict]:
+def _build_max_progression_policy_perk_config(ids_raw, perk_policy: dict, *, rend_account=None) -> tuple[dict, dict]:
     from qe.stat_input_compiler import load_perk_entity_rows
     from qe.perk_tables import load_perk_definitions
 
@@ -11515,7 +11524,7 @@ def _build_max_progression_policy_perk_config(ids_raw, perk_policy: dict) -> tup
         'fallback_applied': False,
         'fallback_reason': None,
     }
-    policy_payload, context = _perk_policy_context(ids_raw, perk_policy)
+    policy_payload, context = _perk_policy_context(ids_raw, perk_policy, rend_account=rend_account)
     entities = load_perk_entity_rows()
     perk_definitions = {perk.perk_name: perk for perk in load_perk_definitions()}
     unlocked_uw = {name.strip().lower() for name in context['unlocked_ultimate_weapons']}
@@ -11569,11 +11578,11 @@ def _build_max_progression_policy_perk_config(ids_raw, perk_policy: dict) -> tup
     return generated, metadata
 
 
-def _build_runtime_timeline_perk_config(ids_raw, perk_policy: dict, *, diag_output_dir: Path | None = None) -> tuple[dict, dict]:
+def _build_runtime_timeline_perk_config(ids_raw, perk_policy: dict, *, rend_account=None, diag_output_dir: Path | None = None) -> tuple[dict, dict]:
     from qe.stat_input_compiler import load_perk_entity_rows
     from simulators.perk_timeline_generator import PerkTimelinePolicy, generate_timeline_from_policy, perk_state_at_wave
 
-    policy_payload, context = _perk_policy_context(ids_raw, perk_policy)
+    policy_payload, context = _perk_policy_context(ids_raw, perk_policy, rend_account=rend_account)
     policy = PerkTimelinePolicy(**policy_payload)
     timeline, diag = generate_timeline_from_policy(policy)
     taken_counts = perk_state_at_wave(timeline, policy.target_wave)
@@ -11638,6 +11647,7 @@ def _resolve_perk_config(
     primary_config: dict,
     perk_policy: dict,
     ids_raw,
+    rend_account=None,
     diag_output_dir: Path | None = None,
 ) -> tuple[dict, dict]:
     mode = _normalize_perk_mode(perk_mode)
@@ -11654,7 +11664,7 @@ def _resolve_perk_config(
             'perk_mode': 'none',
         }
     if mode == 'max_progression_policy':
-        return _build_max_progression_policy_perk_config(ids_raw, perk_policy)
+        return _build_max_progression_policy_perk_config(ids_raw, perk_policy, rend_account=rend_account)
     if _perk_config_has_active_preset(primary):
         return primary, {
             'requested_perks_path': 'manual_inputs.yaml:perk_config',
@@ -11664,12 +11674,13 @@ def _resolve_perk_config(
             'perk_mode': 'runtime_timeline',
             'runtime_policy_source': 'existing_active_perk_config',
         }
-    return _build_runtime_timeline_perk_config(ids_raw, perk_policy, diag_output_dir=diag_output_dir)
+    return _build_runtime_timeline_perk_config(ids_raw, perk_policy, rend_account=rend_account, diag_output_dir=diag_output_dir)
 
 
 def _build_account_state(
     *,
-    ids_path: Path,
+    ids_path: Path | None,
+    rend_snapshot_path: Path | None = None,
     manual_inputs_path: Path | None,
     runtime_state_overlay: str | None = None,
     preset: str,
@@ -11677,13 +11688,18 @@ def _build_account_state(
     perk_policy_preset: str | None = None,
     diag_output_dir: Path | None = None,
 ):
-    input_bundle = load_inputs(ids_path=ids_path, manual_inputs_path=manual_inputs_path)
+    if rend_snapshot_path is None:
+        input_bundle = load_inputs(ids_path=ids_path, manual_inputs_path=manual_inputs_path)
+    else:
+        input_bundle = load_inputs(rend_snapshot_path=rend_snapshot_path, manual_inputs_path=manual_inputs_path)
+    rend = input_bundle.rend_snapshot
     selected_policy = _select_perk_policy(input_bundle.perk_policy, perk_policy_preset)
     perk_config, perk_config_resolution = _resolve_perk_config(
         perk_mode=perk_mode,
         primary_config=input_bundle.perk_config,
         perk_policy=selected_policy,
         ids_raw=input_bundle.ids_raw,
+        rend_account=rend.accounts[preset] if rend else None,
         diag_output_dir=diag_output_dir,
     )
     if selected_policy.get('_selected_policy_preset'):
@@ -11696,7 +11712,15 @@ def _build_account_state(
     }
     if runtime_state_overlay:
         state_kwargs['runtime_state_overlay'] = runtime_state_overlay
-    account_state = build_runtime_state(input_bundle.ids_raw, **state_kwargs)
+    if rend is None:
+        account_state = build_runtime_state(input_bundle.ids_raw, **state_kwargs)
+    else:
+        accounts = {
+            name: configure_runtime_state(account, **(state_kwargs | {'default_preset': name}))
+            for name, account in rend.accounts.items()
+        }
+        input_bundle.rend_snapshot = replace(rend, accounts=accounts)
+        account_state = accounts[preset]
     return input_bundle, account_state, perk_config_resolution
 
 
@@ -11725,14 +11749,15 @@ class RunStatsSession:
     def _account_state_cache_key(
         self,
         *,
-        ids_path: Path,
+        ids_path: Path | None,
+        rend_snapshot_path: Path | None = None,
         manual_inputs_path: Path | None,
         runtime_state_overlay: str | None = None,
         perk_mode: str,
         perk_policy_preset: str | None,
     ) -> tuple:
         return (
-            _path_cache_token(ids_path),
+            ("Rend", _path_cache_token(rend_snapshot_path)) if rend_snapshot_path is not None else _path_cache_token(ids_path),
             _path_cache_token(_effective_manual_inputs_path(manual_inputs_path)),
             str(runtime_state_overlay or ''),
             str(perk_mode),
@@ -11742,7 +11767,8 @@ class RunStatsSession:
     def get_account_state_bundle(
         self,
         *,
-        ids_path: Path,
+        ids_path: Path | None,
+        rend_snapshot_path: Path | None = None,
         manual_inputs_path: Path | None,
         runtime_state_overlay: str | None = None,
         perk_mode: str,
@@ -11751,6 +11777,7 @@ class RunStatsSession:
     ):
         cache_key = self._account_state_cache_key(
             ids_path=ids_path,
+            rend_snapshot_path=rend_snapshot_path,
             manual_inputs_path=manual_inputs_path,
             runtime_state_overlay=runtime_state_overlay,
             perk_mode=perk_mode,
@@ -11761,6 +11788,7 @@ class RunStatsSession:
             return (*cached, True)
         input_bundle, account_state, perk_config_resolution = _build_account_state(
             ids_path=ids_path,
+            rend_snapshot_path=rend_snapshot_path,
             manual_inputs_path=manual_inputs_path,
             runtime_state_overlay=runtime_state_overlay,
             preset='Farming',
@@ -11835,6 +11863,7 @@ class RunStatsSession:
         build_start = perf_counter()
         input_bundle, account_state, perk_config_resolution, account_state_cache_hit = self.get_account_state_bundle(
             ids_path=args.ids,
+            rend_snapshot_path=getattr(args, "rend_snapshot", None),
             manual_inputs_path=getattr(args, 'manual_inputs', None),
             runtime_state_overlay=getattr(args, 'runtime_state_overlay', None),
             perk_mode=args.perk_mode,
@@ -11847,6 +11876,8 @@ class RunStatsSession:
             str(perk_config_resolution.get('perk_policy_preset') or requested_perk_policy_preset or '').strip() or None
         )
 
+        rend = input_bundle.rend_snapshot
+        default_account_state = account_state
         preset_names = ['Farming', 'Tourney']
         run_stats_payload = {'presets': {}, 'diagnostics': {}}
         preset_diagnostics = {}
@@ -11859,6 +11890,7 @@ class RunStatsSession:
         primary_stats_stat_inputs = None
 
         for preset_name in preset_names:
+            account_state = rend.accounts[preset_name] if rend else default_account_state
             preset_state_timings: dict[str, dict] = {}
             start_perk_preset_name, start_perks_enabled = _run_stats_perk_state(
                 account_state,
@@ -12210,6 +12242,9 @@ class RunStatsSession:
             'query_plans': state_query_plans,
             'timings_ms': pipeline_timings,
         }
+        if rend:
+            diagnostics['account_source'] = rend.provenance
+        account_state = default_account_state
         geometry_artifacts = build_run_stats_geometry_artifacts(
             start_books_by_preset=start_books_by_preset,
             max_books_by_preset=max_books_by_preset,
@@ -12273,6 +12308,7 @@ class RunStatsSession:
             'run_stats_payload': run_stats_payload,
             'diagnostics': diagnostics,
             'account_state': account_state,
+            'rend_preset_accounts': rend.accounts if rend else {},
             'primary_stats_stat_inputs': primary_stats_stat_inputs or [],
             'stat_inputs': primary_stats_stat_inputs_payload or [],
             'start_books_by_preset': start_books_by_preset,
@@ -12290,6 +12326,8 @@ class RunStatsSession:
         contract_payload = _current_contract_json_payload
         sanitized_account_state = _sanitized_account_state_for_output(artifacts['account_state'], 'Farming')
         module_card_payloads = build_module_card_payloads(artifacts['account_state'])
+        for preset_name, account in artifacts.get('rend_preset_accounts', {}).items():
+            module_card_payloads['presets'][preset_name] = build_module_card_payloads(account)['presets'][preset_name]
         write_outputs_ms = 0.0
         write_segment_start = perf_counter()
         (args.out / 'account_state.json').write_text(

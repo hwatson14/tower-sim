@@ -173,6 +173,7 @@ _INPUT_FILE_ALLOWLIST = {
     "loader.py",
     "manual_inputs.contract.yaml",
     "manual_inputs.yaml",
+    "rend_snapshot.py",
     "run_tracker.py",
     "runtime_state.py",
     "state_builder.py",
@@ -213,6 +214,24 @@ _QE_FILE_ALLOWLIST = {
     "stat_input_compiler.py",
     "stat_resolution.py",
     "workshop_stat_rows.py",
+}
+# Isolated compiled mechanics draft files. New direct files still require an inventory entry.
+_QE_COMPILED_DRAFT_FILES = {
+    "COMPILED_ENGINE.md",
+    "compiled_account.py",
+    "compiled_catalog.py",
+    "compiled_combat.py",
+    "compiled_complete_catalog.py",
+    "compiled_composition.py",
+    "compiled_engine.py",
+    "compiled_level_model.py",
+    "compiled_mechanics.py",
+    "compiled_module_account.py",
+    "compiled_modules.py",
+    "compiled_run_mechanics.py",
+    "compiled_sdk_wave.py",
+    "compiled_timing.py",
+    "compiled_wave.py",
 }
 _SIMULATORS_FILE_ALLOWLIST = {
     "__init__.py",
@@ -755,8 +774,9 @@ def test_app_direct_file_inventory_remains_explicit():
 def test_qe_direct_file_inventory_remains_explicit():
     """Keep qe/ root-file sprawl under an explicit architecture-approved allowlist."""
     qe_files = {p.name for p in QE_DIR.iterdir() if p.is_file()}
-    assert qe_files <= _QE_FILE_ALLOWLIST, (
-        f"Unexpected qe/ files: {sorted(qe_files - _QE_FILE_ALLOWLIST)}"
+    allowed = _QE_FILE_ALLOWLIST | _QE_COMPILED_DRAFT_FILES
+    assert qe_files <= allowed, (
+        f"Unexpected qe/ files: {sorted(qe_files - allowed)}"
     )
 
 
