@@ -1,0 +1,53 @@
+name: Compiled engine rebuild smoke
+on:
+  push:
+    branches: [rebuild/compiled-mechanics-engine]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compiled-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install numpy==2.3.5 pytest pandas pyyaml
+      - name: Verify complete catalog and module data
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from qe.compiled_catalog import Catalog
+          from qe.compiled_complete_catalog import load_complete_rend_catalog
+          from qe.compiled_modules import ModuleTables
+          from qe.compiled_wave import EnemyCurves
+          from qe.compiled_combat import build_combat_model
+          d=Path('kb/global-rules/tables')
+          i=d/'rend-catalog-index-v1.8.4.json'
+          c=Catalog.load_many(i, sorted(p for p in d.glob('rend-*-v1.8.4.json') if p != i))
+          assert len(c.inventory)==len(c.tracks)==639
+          assert sum(len(t.rows) for t in c.tracks.values())==27649
+          t=ModuleTables.load('kb/modules/tables/compiled-module-mechanics-v1.8.4.json')
+          e=build_combat_model(c,t,EnemyCurves.load('kb/enemies/tables'))
+          print('catalog tracks',len(c.tracks),'registered rules',len(e.rules))
+          full=load_complete_rend_catalog(d)
+          assert sum(len(t.rows) for t in full.tracks.values())==58960
+          complete=build_combat_model(full,t,EnemyCurves.load('kb/enemies/tables'))
+          print('complete active tracks',sum(not t.pricing_retired for t in full.tracks.values()),'complete model rules',len(complete.rules))
+          PY
+      - name: Run focused engine tests on complete data
+        run: python -m pytest -q tests/qe/test_compiled_engine.py tests/qe/test_compiled_catalog.py tests/qe/test_compiled_composition.py tests/qe/test_compiled_modules.py tests/qe/test_compiled_timing_perks.py tests/qe/test_compiled_wave_combat.py tests/qe/test_compiled_complete_catalog.py tests/qe/test_compiled_sdk_wave.py
+      - name: Verify Rend and IDS through run_stats
+        run: python -m pytest -q tests/app/test_run_stats_rend.py tests/app/test_main_path_smoke.py::test_run_stats_configured_timing_from_ids tests/qe/test_query_derived_composites_contributor_contracts.py
+      - name: Run draft architecture guards
+        run: python -m pytest -q tests/qe/test_compat_quarantine_enforcement.py tests/shared/test_import_boundaries.py::test_qe_direct_file_inventory_remains_explicit tests/shared/test_import_boundaries.py::test_input_direct_file_inventory_remains_explicit
+      - name: Benchmark distinct candidate states
+        run: python -m app.tools.benchmark_compiled_modules
+      - name: Benchmark perk and actual event traces
+        run: python -m app.tools.benchmark_compiled_timing
+      - name: Benchmark wave and combat calculations
+        run: python -m app.tools.benchmark_compiled_wave_combat
+      - name: Benchmark complete catalog with SDK campaign model
+        run: python -m app.tools.benchmark_compiled_wave_combat --complete-sdk

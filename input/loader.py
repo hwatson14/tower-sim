@@ -20,6 +20,7 @@ import yaml
 
 from input.ids_parser import parse_ids
 from input.ids_parser import IdsRaw
+from input.rend_snapshot import RendSnapshot, load_rend_snapshot
 
 # ── Default paths (relative to repo root) ─────────────────────────────────────
 
@@ -46,7 +47,7 @@ class InputBundle:
     Downstream layers (qe/, simulators/) receive this bundle rather than
     reading individual files directly.
     """
-    ids_raw: IdsRaw
+    ids_raw: IdsRaw | None
     manual_inputs: dict
     loadout_config: dict
     perk_config: dict
@@ -56,6 +57,7 @@ class InputBundle:
     ep_export_path: Path
     progress_csv_path: Path
     manifest: dict
+    rend_snapshot: RendSnapshot | None = None
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -169,6 +171,7 @@ def parse_manual_advisory_inputs(manual_inputs: dict) -> dict[str, dict]:
 def load_inputs(
     *,
     ids_path: Optional[Path] = None,
+    rend_snapshot_path: Optional[Path] = None,
     manual_inputs_path: Optional[Path] = None,
     perks_derived_path: Optional[Path] = None,
 ) -> InputBundle:
@@ -179,14 +182,20 @@ def load_inputs(
     Raises ValueError or FileNotFoundError on critical missing inputs.
     Perk config is loaded from manual_inputs.yaml['perk_config'] (single manual input surface).
     """
+    if ids_path is not None and rend_snapshot_path is not None:
+        raise ValueError('Select one account source.')
     ids_path = ids_path or IDS_CSV_PATH
     manual_inputs_path = manual_inputs_path or MANUAL_INPUTS_PATH
     perks_derived_path = perks_derived_path or PERKS_DERIVED_PATH
 
-    if not ids_path.exists():
-        raise FileNotFoundError(f"IDS CSV not found: {ids_path}")
-
-    ids_raw = parse_ids(ids_path)
+    if rend_snapshot_path is not None:
+        ids_raw = None
+        rend_snapshot = load_rend_snapshot(rend_snapshot_path)
+    else:
+        if not ids_path.exists():
+            raise FileNotFoundError(f"IDS CSV not found: {ids_path}")
+        ids_raw = parse_ids(ids_path)
+        rend_snapshot = None
 
     manual_inputs = _load_yaml_required(manual_inputs_path, context="manual_inputs")
     loadout_config = manual_inputs.get("loadout") or {}
@@ -207,4 +216,5 @@ def load_inputs(
         ep_export_path=EP_EXPORT_CSV_PATH,
         progress_csv_path=PROGRESS_CSV_PATH,
         manifest=manifest,
+        rend_snapshot=rend_snapshot,
     )

@@ -104,15 +104,6 @@ def build_runtime_state(
 ) -> AccountState:
     raw_sections = ids_raw.raw_sections
     labs = _parse_labs(raw_sections.get("Labs", []))
-    manual_override_sources: dict[str, dict[str, str]] = {}
-    runtime_overrides, runtime_overlay_source = _manual_runtime_state_overlay(
-        manual_inputs or {},
-        runtime_state_overlay,
-    )
-    if runtime_overlay_source is not None:
-        manual_override_sources.setdefault('runtime_state_overlay', {})['selected'] = runtime_overlay_source
-    _apply_manual_lab_overrides(runtime_overrides, runtime_overlay_source, labs, manual_override_sources)
-    lab_adjusters = _parse_lab_adjusters(loadout_config or {})
     workshop = _parse_workshop(raw_sections.get("WS", []))
     workshop_enhancements = _parse_table(raw_sections.get("WS+", []))
     workshop_enhancement_tracks = _parse_workshop_enhancements(raw_sections.get("WS+", []))
@@ -120,35 +111,16 @@ def build_runtime_state(
     relics = _parse_relics(raw_sections.get("Relics", []))
     vault = _parse_vault(raw_sections.get("Vault", []))
     bots, bot_unlocks, bot_upgrades, bot_upgrade_tracks = _parse_bots(raw_sections.get("Bots", []))
-    _apply_manual_bot_overrides(
-        runtime_overrides,
-        runtime_overlay_source,
-        bots,
-        bot_unlocks,
-        bot_upgrades,
-        bot_upgrade_tracks,
-        manual_override_sources,
-    )
     guardians = _parse_table(raw_sections.get("Guardians", []))
     guardian_tracks = _parse_guardians(raw_sections.get("Guardians", []))
     player_meta, tier_progression_waves, dissonance_pbs_by_tier, highest_tier_unlocked_number, highest_tier_unlocked_label = _parse_player_meta(raw_sections.get("Player & Stuff", []))
-    _apply_manual_dissonance_pb_overrides(
-        runtime_overrides,
-        runtime_overlay_source,
-        dissonance_pbs_by_tier,
-        manual_override_sources,
-    )
     theme_song_coin_multiplier = _parse_theme_song_coin_multiplier(raw_sections.get("Themes & Songs", []))
     cards_inventory, card_slots_unlocked, card_presets = _parse_cards(ids_raw.section_headers.get("Cards", []), raw_sections.get("Cards", []), labs)
     module_system_state, module_presets, modules_inventory = _parse_modules(raw_sections.get("Modules", []))
-    _apply_loadout_overrides(loadout_config or {}, card_presets, module_presets)
-    perk_presets, perk_preset_namespace_class, active_perk_preset = _parse_perk_config(perk_config or {})
-    active_card_preset, active_module_preset = _resolve_active_loadout_presets(loadout_config or {}, default_preset)
-    default_preset = require_canonical_preset_name(default_preset, field_name='default_preset')
-    return AccountState(
+    account = AccountState(
         ids_path=ids_raw.ids_path,
         labs=labs,
-        lab_adjusters=lab_adjusters,
+        lab_adjusters={},
         workshop=workshop,
         workshop_enhancements=workshop_enhancements,
         workshop_enhancement_tracks=workshop_enhancement_tracks,
@@ -174,15 +146,56 @@ def build_runtime_state(
         module_system_state=module_system_state,
         module_presets=module_presets,
         modules_inventory=modules_inventory,
-        perk_presets=perk_presets,
-        perk_preset_namespace_class=perk_preset_namespace_class,
-        active_perk_preset=active_perk_preset,
-        active_card_preset=active_card_preset,
-        active_module_preset=active_module_preset,
+        perk_presets={},
+        perk_preset_namespace_class="canonical",
+        active_perk_preset=None,
+        active_card_preset=default_preset,
+        active_module_preset=default_preset,
         default_preset=default_preset,
         raw_sections=raw_sections,
         dissonance_pbs_by_tier=dissonance_pbs_by_tier,
-        manual_override_sources=manual_override_sources,
+    )
+
+    return configure_runtime_state(
+        account, default_preset=default_preset, loadout_config=loadout_config,
+        perk_config=perk_config, manual_inputs=manual_inputs, runtime_state_overlay=runtime_state_overlay,
+    )
+
+
+def configure_runtime_state(
+    account: AccountState, *, default_preset: str, loadout_config: Optional[dict] = None,
+    perk_config: Optional[dict] = None, manual_inputs: Optional[dict] = None,
+    runtime_state_overlay: Optional[str] = None,
+) -> AccountState:
+    """Apply the same manual configuration to a typed account from either source."""
+    loadout = loadout_config or {}
+    overrides, source = _manual_runtime_state_overlay(manual_inputs or {}, runtime_state_overlay)
+    manual_sources: dict[str, dict[str, str]] = {}
+    if source is not None:
+        manual_sources['runtime_state_overlay'] = {'selected': source}
+    labs = dict(account.labs)
+    bots = list(account.bots)
+    bot_unlocks = dict(account.bot_unlocks)
+    bot_upgrades = {name: dict(values) for name, values in account.bot_upgrades.items()}
+    bot_tracks = {name: list(tracks) for name, tracks in account.bot_upgrade_tracks.items()}
+    dissonance = {name: dict(values) for name, values in account.dissonance_pbs_by_tier.items()}
+    _apply_manual_lab_overrides(overrides, source, labs, manual_sources)
+    _apply_manual_bot_overrides(overrides, source, bots, bot_unlocks, bot_upgrades, bot_tracks, manual_sources)
+    _apply_manual_dissonance_pb_overrides(overrides, source, dissonance, manual_sources)
+
+    card_presets = {name: list(cards) for name, cards in account.card_presets.items()}
+    module_presets = {name: dict(selections) for name, selections in account.module_presets.items()}
+    _apply_loadout_overrides(loadout, card_presets, module_presets)
+    perk_presets, namespace, active_perks = _parse_perk_config(perk_config or {})
+    active_cards, active_modules = _resolve_active_loadout_presets(loadout, default_preset)
+    default_preset = require_canonical_preset_name(default_preset, field_name='default_preset')
+    return replace(
+        account, labs=labs, lab_adjusters=_parse_lab_adjusters(loadout),
+        bots=bots, bot_unlocks=bot_unlocks, bot_upgrades=bot_upgrades, bot_upgrade_tracks=bot_tracks,
+        dissonance_pbs_by_tier=dissonance, manual_override_sources=manual_sources,
+        card_presets=card_presets, module_presets=module_presets,
+        perk_presets=perk_presets, perk_preset_namespace_class=namespace, active_perk_preset=active_perks,
+        active_card_preset=active_cards, active_module_preset=active_modules, default_preset=default_preset,
     )
 
 

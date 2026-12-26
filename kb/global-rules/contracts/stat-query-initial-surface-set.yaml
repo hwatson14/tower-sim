@@ -4604,6 +4604,23 @@ families:
       debug_only: false
       scenario_scoped: false
       semantics: 'Published EP-helper support surface for workbook parity work: derived::eecon.module_factor.'
+    - surface_id: derived::timing.mvn_configured_period_seconds
+      surface_kind: published_derived_surface
+      surface_class: surface
+      domain: timing
+      query_value_type: scalar
+      owning_families:
+      - derived_v1
+      query_resolvable_phase_1: false
+      queryable_directly: false
+      consumer_only: false
+      support_only: false
+      publish_default: true
+      debug_only: false
+      scenario_scoped: true
+      semantics: Configured MVN synchronization period for owned GT, BH and DW
+        when MVN is equipped. Uses EP whole-second rounding before package events.
+        Returns zero when all participating weapons are disabled by the scenario.
     - surface_id: derived::eecon.mvn_offset
       surface_kind: published_derived_surface
       surface_class: surface
