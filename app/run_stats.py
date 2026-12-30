@@ -9,6 +9,7 @@ T6: extracted thin CLI shell from run_stats.py.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -19,8 +20,10 @@ if str(ROOT) not in sys.path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description='Tower sim dual-state stats calculator.')
-    parser.add_argument('--ids', type=Path, default=ROOT / 'input' / 'imports' / 'ids.csv')
-    parser.add_argument('--out', '--output-dir', dest='out', type=Path, default=ROOT / 'out')
+    account_source = parser.add_mutually_exclusive_group()
+    account_source.add_argument('--rend-snapshot', type=Path, help='Versioned private Rend account snapshot.')
+    account_source.add_argument('--ids', type=Path, help='Explicit IDS compatibility CSV.')
+    parser.add_argument('--out', '--output-dir', dest='out', type=Path)
     # Single manual input surface: all loadout and perk config come from manual_inputs.yaml.
     # --manual-inputs allows pointing at a different yaml file (e.g., for testing).
     parser.add_argument('--manual-inputs', type=Path, default=None,
@@ -314,6 +317,17 @@ def main() -> int:
         help='Optional comparison overlay factor: semantic/unit normalizer from QE eDamage to boss DPS.',
     )
     args = parser.parse_args()
+    if args.include_boss_wave_milestone_matrix:
+        if args.rend_snapshot is not None:
+            parser.error('The milestone matrix currently uses IDS. Select --ids for this run.')
+        args.ids = args.ids or ROOT / 'input' / 'imports' / 'ids.csv'
+    if args.ids is None:
+        default_snapshot = ROOT / 'input' / 'imports' / 'rend_snapshot.json'
+        args.rend_snapshot = args.rend_snapshot or Path(os.environ.get('TOWERSIM_REND_SNAPSHOT', default_snapshot))
+        if not args.rend_snapshot.is_file():
+            parser.error('Rend snapshot missing. Provide --rend-snapshot or TOWERSIM_REND_SNAPSHOT. Use --ids for a compatibility run.')
+    if args.out is None:
+        args.out = ROOT / 'out' / 'rend' if args.rend_snapshot is not None else ROOT / 'out'
     from app.pipeline import run_stats_pipeline
     return run_stats_pipeline(args)
 
